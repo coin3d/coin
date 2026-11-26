@@ -739,7 +739,7 @@ SoOffscreenRendererP::renderFromBase(SoBase * base, int width, int height, int t
       if (wantedsize[i] > maxLargeImageTileSide) wantedsize[i] = maxLargeImageTileSide;
     }
   }
-  this->glcanvas.setWantedSize(wantedsize);
+  this->glcanvas.setWantedSize(wantedsize, callback != NULL);
 
   // check if no possible canvas size was found
   if (this->glcanvas.getActualSize() == SbVec2s(0, 0)) {
