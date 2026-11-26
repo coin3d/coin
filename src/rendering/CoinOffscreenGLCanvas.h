@@ -55,7 +55,6 @@ public:
   const SbVec2s & getActualSize(void) const;
 
   void readPixels(uint8_t * dst, const SbVec2s & vpdims,
-                  unsigned int dstrowsize,
                   unsigned int nrcomponents) const;
 
   static SbBool debug(void);
