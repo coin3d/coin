@@ -661,37 +661,23 @@ glxglue_contextdata_cleanup(struct glxglue_contextdata * ctx)
 static SbBool
 glxglue_context_create_software(struct glxglue_contextdata * context)
 {
-  /* Note that the value of the last argument of glXCreateContext()
-      was "False" on purpose, as the man pages where saying:
-
-          [...] direct rendering contexts [...] may be unable to
-          render to GLX pixmaps [...]
-
-     However, it still mentions:
-
-          It may not be possible to render to a GLX pixmap with a 
-	  direct rendering context.
-
-     But in for example in RHEL8 indirect rendering has been disabled
-     following X.Org Secutiry Advisory:
-     https://www.x.org/wiki/Development/Security/Advisory-2014-12-09/
-
-     This argument can now be forced to a specific value by using the
-     environment variable COIN_GLX_PIXMAP_DIRECT_RENDERING
-     */
-
-  static Bool direct_rendering = False;
-  static int check_direct = -1;
-
-  if (check_direct == -1) {
-    check_direct = 0;
-    const char * env = coin_getenv("COIN_GLX_PIXMAP_DIRECT_RENDERING");
-    direct_rendering = env && strtol(env, NULL, 10) >= 1 ? True : False;
-  }
-
+  // Respect the explicit override. Otherwise, follow the current GLX
+  // context, or prefer direct rendering on a local display when there is
+  // no current context. Indirect GLX may be disabled on local X servers.
+  const char * env = coin_getenv("COIN_GLX_PIXMAP_DIRECT_RENDERING");
   Display * display = glxglue_get_display(NULL);
+  const char * displayname = DisplayString(display);
+  const GLXContext current = glXGetCurrentContext();
+  const Bool direct = env ? (strtol(env, NULL, 10) >= 1)
+    : current && glXGetCurrentDisplay() == display ? glXIsDirect(display, current)
+    : (displayname[0] == ':' || strncmp(displayname, "unix:", 5) == 0);
+  if (coin_glglue_debug()) {
+    cc_debugerror_postinfo("glxglue_context_create_software",
+                           "Requesting a %s GLX pixmap context on %s.",
+                           direct ? "direct" : "indirect", displayname);
+  }
   context->glxcontext = glXCreateContext(display, context->visinfo, 0,
-                                         direct_rendering);
+                                         direct);
 
   if (context->glxcontext == NULL) {
     cc_debugerror_postwarning("glxglue_context_create_software",
@@ -809,6 +795,7 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
   fbc = glxglue_glXChooseFBConfig(dpy, DefaultScreen(dpy), attrs, &fbc_cnt);
   assert(fbc_cnt >= 0);
   if ((fbc_cnt == 0) || (fbc == NULL)) {
+    if (fbc) XFree(fbc);
     /* FIXME: we have had reports of this hitting. Is it possible to
        improve the selection technique so we can be absolutely sure no
        usable fb-config is available, e.g. by iterating over all
@@ -821,6 +808,7 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
   pb = glxglue_glXCreatePbuffer(dpy, fbc[0], context->width, context->height);
 
   if (pb == 0) {
+    XFree(fbc);
     cc_debugerror_postwarning("glxglue_context_create_pbuffer",
                               "glXCreatePbuffer(..., ..., %d, %d) failed",
                               context->width, context->height);
@@ -839,6 +827,7 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
   XFree(fbc);
 
   if (context->glxcontext == NULL) {
+    glxglue_glXDestroyPbuffer(dpy, pb);
     cc_debugerror_postwarning("glxglue_context_create_pbuffer",
                               "Couldn't create GLX context.");
     return FALSE;
@@ -916,9 +905,9 @@ glxglue_context_create_offscreen(unsigned int width, unsigned int height)
 
   if (!pbuffer) { return swctx; }
 
-  /* attempt to make a pbuffer, to make sure the system is actually
-     set up with that capability (just having the GLX methods
-     available doesn't really prove it) */
+  /* Verify that the pbuffer context can be made current before caching
+     the pbuffer backend. Some drivers create it successfully but reject
+     activation. Keep the working pixmap backend in that case. */
 
   pbctx = glxglue_contextdata_init(width, height);
   if (pbctx == NULL) { return swctx; }
@@ -930,8 +919,13 @@ glxglue_context_create_offscreen(unsigned int width, unsigned int height)
     return swctx;
   }
 
-  /* pbuffers are really supported, kill the software offscreen
-     context and use the pbuffer-enabled one */
+  if (!glxglue_context_make_current(pbctx)) {
+    cc_debugerror_postwarning("glxglue_context_create_offscreen",
+                              "Could not activate the GLX pbuffer. Using GLX pixmaps for offscreen rendering.");
+    glxglue_contextdata_cleanup(pbctx);
+    return swctx;
+  }
+  glxglue_context_reinstate_previous(pbctx);
 
   glxglue_contextdata_cleanup(swctx);
 
