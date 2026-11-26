@@ -78,6 +78,14 @@ public:
   SoGLRenderAction * getGLRenderAction(void) const;
   SbBool render(SoNode * scene);
   SbBool render(SoPath * scene);
+  // Coordinates are relative to the full image's top-left corner.
+  // Tiles arrive left to right, top band first, with tightly packed pixel rows
+  // in bottom-to-top order. The pixels remain valid only during the callback.
+  // Return FALSE from the callback to cancel. No buffer is retained by getBuffer().
+  typedef SbBool TileCallback(void * data, int x, int y, int width, int height,
+                              const unsigned char * pixels);
+  SbBool renderTiles(SoNode * scene, int width, int height, int tileSide,
+                     TileCallback * callback, void * data);
   unsigned char * getBuffer(void) const;
   const void * const & getDC(void) const;
 
@@ -104,5 +112,9 @@ private:
   friend class SoOffscreenRendererP;
   class SoOffscreenRendererP * pimpl;
 };
+
+// Entry point for applications that optionally support tiled streaming.
+extern "C" COIN_DLL_API SbBool coin_render_offscreen_tiles(
+  SoOffscreenRenderer *, SoNode *, int, int, int, SoOffscreenRenderer::TileCallback *, void *);
 
 #endif // !COIN_SOOFFSCREENRENDERER_H
