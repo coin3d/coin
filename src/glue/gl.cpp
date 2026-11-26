@@ -348,21 +348,20 @@ glglue_allow_newer_opengl(const cc_glglue * w)
   if (force1_0) return FALSE;
 
   if (!w->glx.isdirect && !fullindirect) {
-    /* We give out a warning, once, when the full OpenGL feature set is not
-       used, in case the end user uses an application with a remote display,
-       and that was not expected by the application programmer. */
+    /* Report once when Coin restricts the OpenGL features used with an
+       indirect rendering context. */
     static int inform = -1;
     if (inform == -1) { inform = glglue_resolve_envvar(COIN_DONT_INFORM_INDIRECT_RENDERING); }
     if (inform == 0) {
       cc_debugerror_postinfo("glglue_allow_newer_opengl",
-                             "\n\nFeatures of OpenGL version > 1.0 has been\n"
-                             "disabled, due to the use of a remote display.\n\n"
-                             "This is so because many common OpenGL drivers\n"
-                             "have problems in this regard.\n\n"
-                             "To force full OpenGL use, set the environment\n"
-                             "variable %s=1 and re-run the application.\n\n"
-                             "If you don't want this message displayed again,\n"
-                             "set the environment variable %s=1.\n",
+                             "\n\nCoin is restricting the use of features newer than OpenGL 1.0\n"
+                             "because this context uses indirect rendering. Indirect\n"
+                             "contexts can be used for local offscreen rendering as well\n"
+                             "as for remote displays. Some drivers have compatibility\n"
+                             "issues with newer features in these contexts.\n\n"
+                             "To let Coin use newer features where supported, set\n"
+                             "%s=1 and restart the application.\n\n"
+                             "To hide this notice, set %s=1.\n",
                              COIN_FULL_INDIRECT_RENDERING,
                              COIN_DONT_INFORM_INDIRECT_RENDERING);
       inform = 1;
