@@ -13,6 +13,16 @@ if(COIN_BUILD_LEGACY_GL_RENDERER)
   set_tests_properties(OffscreenFrameClearTiled PROPERTIES ENVIRONMENT
     "COIN_FORCE_TILED_OFFSCREENRENDERING=0;COIN_OFFSCREENRENDERER_TILEWIDTH=16;COIN_OFFSCREENRENDERER_TILEHEIGHT=11;COIN_OFFSCREENRENDERER_MAX_TILESIZE=0")
 
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND HAVE_GLX)
+    add_executable(CoinOffscreenNoDisplayTest offscreen/NoDisplayTest.cpp)
+    target_link_libraries(CoinOffscreenNoDisplayTest Coin)
+    add_test(NAME OffscreenGLXNoDisplay
+      COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY
+        COIN_EGL=0 $<TARGET_FILE:CoinOffscreenNoDisplayTest>)
+    set_tests_properties(OffscreenGLXNoDisplay PROPERTIES
+      LABELS "legacy-gl;offscreen;glx" TIMEOUT 30)
+  endif()
+
   # ELF interposition directly observes clears and temporary registration.
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND COIN_BUILD_SHARED_LIBS)
     target_compile_definitions(CoinOffscreenFrameClearTest PRIVATE COIN_OFFSCREEN_OBSERVE_CLEAR)
