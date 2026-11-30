@@ -86,6 +86,7 @@ struct Probe {
   SoSceneTexture2::TransparencyFunction policy = SoSceneTexture2::NONE;
   Pixel scenePixel = initialPixel;
   GLint textureName = 0;
+  GLint expectedWrapS = GL_REPEAT;
   uint32_t otherFlags = 0;
   int producerVisits = 0;
   int consumerVisits = 0;
@@ -156,12 +157,15 @@ void observeTexture(void * userdata, SoAction * action)
   GLint width = 0;
   GLint height = 0;
   GLint format = 0;
+  GLint wrapS = 0;
   glGetIntegerv(GL_FRAMEBUFFER_BINDING_EXT, &framebuffer);
   glGetIntegerv(GL_TEXTURE_BINDING_2D, &texture);
   glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
   glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
   glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &format);
+  glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, &wrapS);
   checkGl(probe.stage);
+  if (wrapS != probe.expectedWrapS) fail(probe.stage, "unexpected texture wrap S");
   if (framebuffer != 0) fail(probe.stage, "the consumer framebuffer was not restored");
   if (texture == 0 || width != textureSize || height != textureSize || format != GL_RGBA8) {
     fail(probe.stage, "expected a bound 16x16 RGBA8 texture");
@@ -252,7 +256,9 @@ int exercise(const GlxWindow & window, bool changeScene)
       render(action, root, probe, "ALPHA_TEST to ALPHA_BLEND", SoSceneTexture2::ALPHA_BLEND, false);
 
       texture->transparencyFunction = SoSceneTexture2::NONE;
-      render(action, root, probe, "ALPHA_BLEND to NONE", SoSceneTexture2::NONE, false);
+      texture->wrapS = SoSceneTexture2::CLAMP;
+      probe.expectedWrapS = GL_CLAMP;
+      render(action, root, probe, "ALPHA_BLEND to NONE with CLAMP", SoSceneTexture2::NONE, false);
     } else {
       probe.scenePixel = updatedPixel;
       texture->scene.touch();
