@@ -44,6 +44,15 @@ extern "C" {
 
 typedef struct cc_rbptree_node cc_rbptree_node;
 
+/* A cc_rbptree owns its internal nodes. Initialize each instance with
+   cc_rbptree_init() and release its nodes with cc_rbptree_clean(). Do not
+   copy an initialized tree by assignment or memcpy: both copies would then
+   own the same nodes. To build another tree, initialize it separately and
+   insert its entries. The pointers and data stored in entries are borrowed. */
+/* For a future ABI-breaking interface revision, make this type opaque and
+   provide explicit create/destroy functions. SoBase's embedded tree would
+   need to migrate too. Add a clone function only with defined ownership
+   and allocation-failure behavior. */
 typedef struct cc_rbptree {
   cc_rbptree_node * root;
   
@@ -58,6 +67,7 @@ COIN_DLL_API void cc_rbptree_clean(cc_rbptree * t);
 
 COIN_DLL_API void cc_rbptree_insert(cc_rbptree * t, void * p, void * data);
 COIN_DLL_API SbBool cc_rbptree_remove(cc_rbptree * t, void * p);
+COIN_DLL_API SbBool cc_rbptree_remove_with_data(cc_rbptree * t, void * p, void * data);
 COIN_DLL_API uint32_t cc_rbptree_size(const cc_rbptree * t);
 
 /* traverse all elements */
