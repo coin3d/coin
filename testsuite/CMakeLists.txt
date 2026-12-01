@@ -782,6 +782,8 @@ target_include_directories(CoinLineDetailTest PRIVATE
 add_test(NAME LineDetails_native COMMAND CoinLineDetailTest native)
 add_test(NAME LineDetails_assembler COMMAND CoinLineDetailTest assembler)
 
+include(texture3/Tests.cmake)
+
 # Offscreen text must contribute bounds before camera fitting.
 add_executable(CoinSoText2BoundsTest SoText2BoundsTest.cpp)
 target_link_libraries(CoinSoText2BoundsTest PRIVATE Coin)
