@@ -8,6 +8,7 @@
 #include <Inventor/nodes/SoSubNode.h>
 
 #include <cstdio>
+#include <cstring>
 #include <stdexcept>
 
 class ThrowCopyNode : public SoSeparator {
@@ -16,6 +17,8 @@ public:
   SoSFNode self;
   static bool throwOnCopy;
   static bool throwOnGetAllFields;
+  static bool throwOnDestroy;
+  static ThrowCopyNode * failedDestroy;
   static int destroyed;
   static void initClass() { SO_NODE_INIT_CLASS(ThrowCopyNode, SoSeparator, "Separator"); }
   ThrowCopyNode() {
@@ -31,11 +34,21 @@ public:
     if (throwOnCopy) throw std::runtime_error("node copy failure");
   }
 protected:
+  void destroy(void) override {
+    if (throwOnDestroy) {
+      throwOnDestroy = false;
+      failedDestroy = this;
+      throw std::runtime_error("destroy failure");
+    }
+    SoSeparator::destroy();
+  }
   ~ThrowCopyNode() override { ++destroyed; }
 };
 SO_NODE_SOURCE(ThrowCopyNode);
 bool ThrowCopyNode::throwOnCopy = false;
 bool ThrowCopyNode::throwOnGetAllFields = false;
+bool ThrowCopyNode::throwOnDestroy = false;
+ThrowCopyNode * ThrowCopyNode::failedDestroy = NULL;
 int ThrowCopyNode::destroyed = 0;
 
 class ThrowCopyEngine : public SoEngine {
@@ -161,6 +174,36 @@ int main()
   }
 
   node->self.setValue(NULL);
+
+  // A destroy() failure while releasing an aborted copy must not leave
+  // the dictionary frame in TLS or replace the original copy exception.
+  {
+    const int before = ThrowCopyNode::destroyed;
+    ThrowCopyNode::throwOnCopy = true;
+    ThrowCopyNode::throwOnDestroy = true;
+    bool originalexception = false;
+    try { (void)node->copy(); }
+    catch (const std::runtime_error & error) {
+      originalexception = std::strcmp(error.what(), "node copy failure") == 0;
+    }
+    ThrowCopyNode::throwOnCopy = false;
+    ok &= check(originalexception, "destroy failure replaced the copy exception");
+    ok &= check(SoFieldContainer::findCopy(node, FALSE) == NULL,
+                "destroy failure left a copy dictionary frame in TLS");
+    ok &= check(ThrowCopyNode::failedDestroy != NULL,
+                "destroy failure was not exercised");
+    if (ThrowCopyNode::failedDestroy) {
+      ThrowCopyNode::failedDestroy->ref();
+      ThrowCopyNode::failedDestroy->unref();
+      ThrowCopyNode::failedDestroy = NULL;
+    }
+    ok &= check(ThrowCopyNode::destroyed == before + 1,
+                "failed copy could not be released after destroy recovered");
+    SoNode * recovered = node->copy();
+    recovered->ref();
+    recovered->unref();
+  }
+
   node->unref();
 
   ThrowCopyEngine * engine = new ThrowCopyEngine;

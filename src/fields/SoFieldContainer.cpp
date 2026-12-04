@@ -52,6 +52,7 @@
 
 #include <cstring>
 #include <cassert>
+#include <exception>
 #include <memory>
 
 #ifdef HAVE_CONFIG_H
@@ -1039,14 +1040,22 @@ SoFieldContainer::copyDone(void)
   assert(copiedinstances);
   assert(contentscopied);
 
-  // unref all copied instances. See comment in addCopy().
+  // Release every dictionary reference even if an extension's destroy()
+  // throws. Keep this frame active during the releases, then remove it
+  // before propagating the first exception to a non-destructor caller.
+  std::exception_ptr failure;
   for(
       SoFieldContainerCopyMap::const_iterator iter =
        copiedinstances->const_begin();
       iter!=copiedinstances->const_end();
       ++iter
       ) {
-    iter->obj->unref();
+    try {
+      iter->obj->unref();
+    }
+    catch (...) {
+      if (!failure) failure = std::current_exception();
+    }
   }
 
 
@@ -1056,6 +1065,8 @@ SoFieldContainer::copyDone(void)
   // Pop off stack.
   copydict->copiedinstancestack->remove(0);
   copydict->contentscopiedstack->remove(0);
+
+  if (failure) std::rethrow_exception(failure);
 }
 
 static void
