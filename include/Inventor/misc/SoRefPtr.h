@@ -6,7 +6,7 @@
 template <typename T>
 class SoRefPtr {
 public:
-  SoRefPtr(void) noexcept : ptr(NULL) { }
+  SoRefPtr(void) noexcept : ptr(nullptr) { }
 
   explicit SoRefPtr(T * p) : ptr(p)
   {
@@ -20,7 +20,7 @@ public:
 
   SoRefPtr(SoRefPtr && other) noexcept : ptr(other.ptr)
   {
-    other.ptr = NULL;
+    other.ptr = nullptr;
   }
 
   ~SoRefPtr(void)
@@ -34,7 +34,7 @@ public:
     return *this;
   }
 
-  void reset(T * p = NULL)
+  void reset(T * p = nullptr)
   {
     SoRefPtr tmp(p);
     this->swap(tmp);
@@ -43,7 +43,7 @@ public:
   T * get(void) const noexcept { return this->ptr; }
   T & operator*(void) const { return *this->ptr; }
   T * operator->(void) const noexcept { return this->ptr; }
-  explicit operator bool(void) const noexcept { return this->ptr != NULL; }
+  explicit operator bool(void) const noexcept { return this->ptr != nullptr; }
 
   void swap(SoRefPtr & other) noexcept
   {
