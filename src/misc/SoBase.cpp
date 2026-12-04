@@ -491,14 +491,17 @@ SoBase::ref(void) const
   int32_t currentrefcount = this->objdata.referencecount;
 #endif // COIN_DEBUG
   this->objdata.referencecount++;
+#if COIN_DEBUG
+  int32_t newrefcount = this->objdata.referencecount;
+#endif // COIN_DEBUG
   CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
 
 #if COIN_DEBUG
-  if (this->objdata.referencecount < currentrefcount) {
+  if (newrefcount < currentrefcount) {
     SoDebugError::post("SoBase::ref",
                        "%p ('%s') - referencecount overflow!: %d -> %d",
                        this, this->getTypeId().getName().getString(),
-                       currentrefcount, this->objdata.referencecount);
+                       currentrefcount, newrefcount);
 
     // The reference counter is contained within 27 bits of signed
     // integer, which means it can go up to about ~67 million
@@ -517,7 +520,7 @@ SoBase::ref(void) const
     SoDebugError::postInfo("SoBase::ref",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           newrefcount);
   }
 #endif // COIN_DEBUG
 }
@@ -549,7 +552,7 @@ SoBase::unref(void) const
     SoDebugError::postInfo("SoBase::unref",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           refcount);
   }
   if (refcount < 0) {
     // Do the debug output in two calls, since the getTypeId() might
@@ -579,13 +582,18 @@ SoBase::unrefNoDelete(void) const
 
   if (COIN_DEBUG) this->assertAlive();
 
+  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
   this->objdata.referencecount--;
+#if COIN_DEBUG
+  int32_t refcount = this->objdata.referencecount;
+#endif // COIN_DEBUG
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
 #if COIN_DEBUG
   if (SoBase::PImpl::tracerefs) {
     SoDebugError::postInfo("SoBase::unrefNoDelete",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           refcount);
   }
 #endif // COIN_DEBUG
 }
@@ -596,7 +604,10 @@ SoBase::unrefNoDelete(void) const
 int32_t
 SoBase::getRefCount(void) const
 {
-  return this->objdata.referencecount;
+  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
+  int32_t refcount = this->objdata.referencecount;
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+  return refcount;
 }
 
 /*!
@@ -660,12 +671,15 @@ SoBase::getName(void) const
   // you have invoked SoDB::cleanup().
   assert(SoBase::PImpl::obj2name);
 
-  //const char * value = NULL;
+  const char * value = nullptr;
   CC_MUTEX_LOCK(SoBase::PImpl::obj2name_mutex);
-  SbHash<const SoBase *, const char *>::const_iterator tmp = SoBase::PImpl::obj2name->find(this);
-  SbBool found = (tmp != SoBase::PImpl::obj2name->const_end());
+  SbHash<const SoBase *, const char *>::const_iterator tmp =
+    SoBase::PImpl::obj2name->find(this);
+  if (tmp != SoBase::PImpl::obj2name->const_end()) {
+    value = tmp->obj;
+  }
   CC_MUTEX_UNLOCK(SoBase::PImpl::obj2name_mutex);
-  return SbName(found ? tmp->obj : "");
+  return SbName(value ? value : "");
 }
 
 /*!

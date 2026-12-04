@@ -1,3 +1,11 @@
+# Exercise name lookup and reference count operations with concurrent callers.
+if(COIN_THREADSAFE)
+  find_package(Threads REQUIRED)
+  add_executable(CoinSoBaseConcurrentAccessTest SoBaseConcurrentAccessTest.cpp)
+  target_link_libraries(CoinSoBaseConcurrentAccessTest Coin Threads::Threads)
+  add_test(NAME SoBaseConcurrentAccess COMMAND CoinSoBaseConcurrentAccessTest)
+endif()
+
 # This regression test exercises limit handling without an OpenGL display.
 add_executable(CoinPbufferLimitsTest PbufferLimitsTest.cpp)
 target_include_directories(CoinPbufferLimitsTest PRIVATE ${PROJECT_SOURCE_DIR}/src)
