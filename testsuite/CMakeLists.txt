@@ -1,3 +1,13 @@
+# Exercise user data lookup, copying, and destruction (with concurrent callers when threadsafe).
+add_executable(CoinSoFieldContainerUserDataTest SoFieldContainerUserDataTest.cpp)
+target_link_libraries(CoinSoFieldContainerUserDataTest Coin)
+if(COIN_THREADSAFE)
+  find_package(Threads REQUIRED)
+  target_link_libraries(CoinSoFieldContainerUserDataTest Threads::Threads)
+  target_compile_definitions(CoinSoFieldContainerUserDataTest PRIVATE COIN_THREADSAFE_TEST=1)
+endif()
+add_test(NAME SoFieldContainerUserData COMMAND CoinSoFieldContainerUserDataTest)
+
 # This regression test exercises limit handling without an OpenGL display.
 add_executable(CoinPbufferLimitsTest PbufferLimitsTest.cpp)
 target_include_directories(CoinPbufferLimitsTest PRIVATE ${PROJECT_SOURCE_DIR}/src)
