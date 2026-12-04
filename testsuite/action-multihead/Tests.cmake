@@ -9,3 +9,7 @@ target_link_libraries(CoinActionMultiheadResultsTest Coin ${COIN_TARGET_LINK_LIB
 foreach(test BoundingBox Collision PrimitiveCount Search RayPick)
   add_test(NAME ActionMultihead${test} COMMAND CoinActionMultiheadResultsTest ${test})
 endforeach()
+
+add_executable(CoinActionSwitchTraversalTest action-multihead/SwitchTraversalTest.cpp)
+target_link_libraries(CoinActionSwitchTraversalTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+add_test(NAME ActionSwitchTraversal COMMAND CoinActionSwitchTraversalTest)

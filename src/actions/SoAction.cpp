@@ -374,6 +374,57 @@ private:
   bool savedfirsttraversal;
 };
 
+class SoActionSwitchScope {
+public:
+  SoActionSwitchScope(SoActionP & action, SoTempPath & path,
+                      SoAction::PathCode & pathcode)
+    : action(action), path(path), pathcode(pathcode),
+      saveddata(action.applieddata), savedcode(action.appliedcode),
+      savedpath(path), savedpathcode(pathcode)
+  {
+  }
+
+  ~SoActionSwitchScope()
+  {
+    this->path = this->savedpath;
+    this->pathcode = this->savedpathcode;
+    this->action.applieddata = this->saveddata;
+    this->action.appliedcode = this->savedcode;
+  }
+
+  SoPath * getTraversalPath(SoPath * target)
+  {
+    // A caller can pass the action's current path back to the action.
+    return target == &this->path ? &this->savedpath : target;
+  }
+
+  void traverse(SoAction & owner, SoNode * root, SoState * const & state)
+  {
+    const int depth = state ? state->getDepth() : 0;
+    const SbBool terminated = this->action.terminated;
+    try {
+      owner.traverse(root);
+    }
+    catch (...) {
+      while (state && state->getDepth() > depth) state->pop();
+      this->action.terminated = terminated;
+      throw;
+    }
+  }
+
+private:
+  SoActionSwitchScope(const SoActionSwitchScope &) = delete;
+  SoActionSwitchScope & operator=(const SoActionSwitchScope &) = delete;
+
+  SoActionP & action;
+  SoTempPath & path;
+  SoAction::PathCode & pathcode;
+  SoActionP::AppliedData saveddata;
+  SoAction::AppliedCode savedcode;
+  SoTempPath savedpath;
+  SoAction::PathCode savedpathcode;
+};
+
 class SoActionProfilerPause {
 public:
   SoActionProfilerPause() { SoProfiler::enable(FALSE); }
@@ -1373,57 +1424,58 @@ SoAction::shouldCompactPathList(void) const
 }
 
 /*!
-  Store our state, traverse the given \a path, restore our state and
-  continue traversal.
- */
+  During an action traversal, visit the scene along the given \a path
+  using the active action and its state elements. The path and its nodes
+  must remain valid throughout the call. A null or empty path is ignored.
+
+  The traversal starts at the path's head and visits the subgraph below
+  its tail. The enclosing target and current path are restored when the
+  call returns or throws. A normal abort also terminates the enclosing
+  traversal. If traversal throws, the previous termination flag and state
+  stack depth are restored before propagating the exception.
+
+  \sa switchToNodeTraversal()
+*/
 void
 SoAction::switchToPathTraversal(SoPath * path)
 {
-  // Store current state.
-  SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
-  AppliedCode storedcode = PRIVATE(this)->appliedcode;
-  PathCode storedpathcode = this->currentpathcode;
-  SoTempPath storedpath = this->currentpath;
+  SoNode * root = path ? path->getHead() : nullptr;
+  if (!root) return;
 
-  // Start path traversal. Don't use beginTraversal() (the user might
-  // have overridden it).
+  SoActionSwitchScope scope(PRIVATE(this).get(), this->currentpath,
+                            this->currentpathcode);
+  path = scope.getTraversalPath(path);
   PRIVATE(this)->appliedcode = SoAction::PATH;
   PRIVATE(this)->applieddata.path = path;
-  this->currentpathcode = SoAction::IN_PATH;
-  this->traverse(path->getNode(0));
-
-  // Restore previous state.
-  this->currentpath = storedpath;
-  this->currentpathcode = storedpathcode;
-  PRIVATE(this)->applieddata = storeddata;
-  PRIVATE(this)->appliedcode = storedcode;
+  this->currentpathcode = path->getFullLength() > 1 ? IN_PATH : BELOW_PATH;
+  this->currentpath.setHead(root);
+  scope.traverse(*this, root, this->state);
 }
 
 /*!
-  Store our state, traverse the subgraph rooted at the given \a node,
-  restore our state and continue traversal.
- */
+  During an action traversal, visit the subgraph rooted at \a node
+  using the active action and its state elements. The node must remain
+  valid throughout the call. A null node is ignored.
+
+  The enclosing target and current path are restored when the call
+  returns or throws. A normal abort also terminates the enclosing
+  traversal. If traversal throws, the previous termination flag and state
+  stack depth are restored before propagating the exception.
+
+  \sa switchToPathTraversal()
+*/
 void
 SoAction::switchToNodeTraversal(SoNode * node)
 {
-  // Store current state.
-  SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
-  AppliedCode storedcode = PRIVATE(this)->appliedcode;
-  PathCode storedpathcode = this->currentpathcode;
-  SoTempPath storedpath = this->currentpath;
+  if (!node) return;
 
+  SoActionSwitchScope scope(PRIVATE(this).get(), this->currentpath,
+                            this->currentpathcode);
   PRIVATE(this)->appliedcode = SoAction::NODE;
   PRIVATE(this)->applieddata.node = node;
-  this->currentpathcode = SoAction::NO_PATH;
-  this->currentpath.truncate(0);
-
-  this->traverse(node);
-
-  // Restore previous state.
-  this->currentpath = storedpath;
-  this->currentpathcode = storedpathcode;
-  PRIVATE(this)->applieddata = storeddata;
-  PRIVATE(this)->appliedcode = storedcode;
+  this->currentpathcode = NO_PATH;
+  this->currentpath.setHead(node);
+  scope.traverse(*this, node, this->state);
 }
 
 // *************************************************************************
