@@ -49,6 +49,7 @@
 #include "upgraders/SoUpgrader.h"
 #include "nodes/SoUnknownNode.h"
 #include "fields/SoGlobalField.h"
+#include "fields/SoFieldContainerCopyP.h"
 #include "io/SoInputP.h"
 
 // *************************************************************************
@@ -434,9 +435,9 @@ SoBase::PImpl::readBaseInstance(SoInput * in, const SbName & classname,
       // Copy new field values into the existing field. Open Inventor
       // apparently does not copy the new values into the old field,
       // but it seems logical to do so.
-      SoFieldContainer::initCopyDict();
+      SoFieldContainerCopyDictScope copydict;
       container->copyFieldValues(globalfield, TRUE); // Assign new global field values to old global field
-      SoFieldContainer::copyDone();
+      copydict.finish();
 
       // Make sure to update the mapping in SoInput if necessary
       if (!(!refname)) {

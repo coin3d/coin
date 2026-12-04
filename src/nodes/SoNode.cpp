@@ -194,6 +194,7 @@ SbUniqueId is not really a class, just a \c typedef.
 // *************************************************************************
 
 #include <Inventor/nodes/SoNode.h>
+#include "fields/SoFieldContainerCopyP.h"
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -478,10 +479,10 @@ SoNode::copy(SbBool copyconnections) const
   // FIXME: "de-virtualize" this method for next major Coin release?
   // See method documentation above. 20011220 mortene.
 
-  SoFieldContainer::initCopyDict();
+  SoFieldContainerCopyDictScope copydict;
   SoNode * cp = this->addToCopyDict();
   // ref() to make sure the copy is not destructed while copying
-  cp->ref();
+  SoFieldContainerCopyRootRef rootref(cp);
   // Call findCopy() to have copyContents() run only once.
 #if COIN_DEBUG
   SoNode * cp2 = (SoNode *)SoFieldContainer::findCopy(this, copyconnections);
@@ -489,9 +490,9 @@ SoNode::copy(SbBool copyconnections) const
 #else // COIN_DEBUG
   (void) SoFieldContainer::findCopy(this, copyconnections);
 #endif
-  SoFieldContainer::copyDone();
+  copydict.finish();
   // unrefNoDelete() so that we return a copy with reference count 0
-  cp->unrefNoDelete();
+  rootref.releaseNoDelete();
   return cp;
 }
 
