@@ -239,7 +239,9 @@ SoBase::~SoBase()
 
   // Set the 4 bits of bitpattern to anything but the "magic" pattern
   // used to check that we are still alive.
+  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
   this->objdata.alive = (~ALIVE_PATTERN) & 0xf;
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
 
   CC_MUTEX_LOCK(SoBase::PImpl::auditor_mutex);
   if (SoBase::PImpl::auditordict) {
@@ -451,20 +453,36 @@ SoBase::cleanClass(void)
 
   \since Coin 2.0
 */
+// objdata.referencecount is a 28-bit signed bitfield in SoBase.h
+// (range [-2^27, 2^27 - 1]). Once saturated at SOBASE_MAX_REFCOUNT,
+// ref(), unref(), and unrefNoDelete() leave the count pinned so an
+// overflow degrades to a safe leak instead of signed wrap-around or UAF.
+static const int32_t SOBASE_MAX_REFCOUNT = (1 << 27) - 1;
+
+static void
+sobase_report_not_alive(const SoBase * base)
+{
+  SoDebugError::post("SoBase::assertAlive",
+                     "Detected an attempt to access an instance (%p) of an "
+                     "SoBase-derived class after it was destructed!  "
+                     "This is most likely to be the result of some grave "
+                     "programming error in the application / client "
+                     "code (or less likely: internal library code), "
+                     "causing premature destruction of a reference "
+                     "counted object instance. This check was called "
+                     "from a dangling reference to it.", base);
+  assert(FALSE && "SoBase-object no longer alive!");
+}
+
 void
 SoBase::assertAlive(void) const
 {
-  if (this->objdata.alive != ALIVE_PATTERN) {
-    SoDebugError::post("SoBase::assertAlive",
-                       "Detected an attempt to access an instance (%p) of an "
-                       "SoBase-derived class after it was destructed!  "
-                       "This is most likely to be the result of some grave "
-                       "programming error in the application / client "
-                       "code (or less likely: internal library code), "
-                       "causing premature destruction of a reference "
-                       "counted object instance. This check was called "
-                       "from a dangling reference to it.", this);
-    assert(FALSE && "SoBase-object no longer alive!");
+  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
+  const SbBool alive = this->objdata.alive == ALIVE_PATTERN;
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+
+  if (!alive) {
+    sobase_report_not_alive(this);
   }
 }
 
@@ -484,40 +502,36 @@ SoBase::ref(void) const
 {
   COIN_CHECK_THREAD();
 
-  if (COIN_DEBUG) this->assertAlive();
-
   CC_MUTEX_LOCK(SoBase::PImpl::mutex);
 #if COIN_DEBUG
-  int32_t currentrefcount = this->objdata.referencecount;
-#endif // COIN_DEBUG
-  this->objdata.referencecount++;
-  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
-
-#if COIN_DEBUG
-  if (this->objdata.referencecount < currentrefcount) {
-    SoDebugError::post("SoBase::ref",
-                       "%p ('%s') - referencecount overflow!: %d -> %d",
-                       this, this->getTypeId().getName().getString(),
-                       currentrefcount, this->objdata.referencecount);
-
-    // The reference counter is contained within 27 bits of signed
-    // integer, which means it can go up to about ~67 million
-    // references. It's hard to imagine that this should be too small,
-    // so we don't bother to try to handle overflows any better than
-    // this.
-    //
-    // If we should ever revert this decision, look in Coin-1 for how
-    // to handle overflows graciously.
-    assert(FALSE && "reference count overflow");
+  if (this->objdata.alive != ALIVE_PATTERN) {
+    CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+    sobase_report_not_alive(this);
+    return;
   }
 #endif // COIN_DEBUG
+  const int32_t currentrefcount = this->objdata.referencecount;
+  if (currentrefcount >= SOBASE_MAX_REFCOUNT) {
+    CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+    SoDebugError::post("SoBase::ref",
+                       "%p ('%s') - reference count overflow at %d",
+                       this, this->getTypeId().getName().getString(),
+                       currentrefcount);
+    assert(FALSE && "reference count overflow");
+    return;
+  }
+  this->objdata.referencecount++;
+#if COIN_DEBUG
+  const int32_t newrefcount = this->objdata.referencecount;
+#endif // COIN_DEBUG
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
 
 #if COIN_DEBUG
   if (SoBase::PImpl::tracerefs) {
     SoDebugError::postInfo("SoBase::ref",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           newrefcount);
   }
 #endif // COIN_DEBUG
 }
@@ -536,9 +550,18 @@ SoBase::unref(void) const
 {
   COIN_CHECK_THREAD();
 
-  if (COIN_DEBUG) this->assertAlive();
-
   CC_MUTEX_LOCK(SoBase::PImpl::mutex);
+#if COIN_DEBUG
+  if (this->objdata.alive != ALIVE_PATTERN) {
+    CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+    sobase_report_not_alive(this);
+    return;
+  }
+#endif // COIN_DEBUG
+  if (this->objdata.referencecount >= SOBASE_MAX_REFCOUNT) {
+    CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+    return;
+  }
   this->objdata.referencecount--;
   int refcount = this->objdata.referencecount;
 
@@ -549,7 +572,7 @@ SoBase::unref(void) const
     SoDebugError::postInfo("SoBase::unref",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           refcount);
   }
   if (refcount < 0) {
     // Do the debug output in two calls, since the getTypeId() might
@@ -577,15 +600,29 @@ SoBase::unrefNoDelete(void) const
 {
   COIN_CHECK_THREAD();
 
-  if (COIN_DEBUG) this->assertAlive();
-
+  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
+#if COIN_DEBUG
+  if (this->objdata.alive != ALIVE_PATTERN) {
+    CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+    sobase_report_not_alive(this);
+    return;
+  }
+#endif // COIN_DEBUG
+  if (this->objdata.referencecount >= SOBASE_MAX_REFCOUNT) {
+    CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+    return;
+  }
   this->objdata.referencecount--;
+#if COIN_DEBUG
+  const int32_t refcount = this->objdata.referencecount;
+#endif // COIN_DEBUG
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
 #if COIN_DEBUG
   if (SoBase::PImpl::tracerefs) {
     SoDebugError::postInfo("SoBase::unrefNoDelete",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           refcount);
   }
 #endif // COIN_DEBUG
 }
@@ -596,7 +633,10 @@ SoBase::unrefNoDelete(void) const
 int32_t
 SoBase::getRefCount(void) const
 {
-  return this->objdata.referencecount;
+  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
+  const int32_t refcount = this->objdata.referencecount;
+  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+  return refcount;
 }
 
 /*!
