@@ -83,6 +83,7 @@
 #include "tidbitsp.h"
 #include "misc/SbHash.h"
 #include "io/SoWriterefCounter.h"
+#include "threads/threadsutilp.h"
 #include "coindefs.h" // COIN_STUB()
 #include "SbBasicP.h"
 
@@ -112,12 +113,31 @@ SoType SoFieldContainer::classTypeId STATIC_SOTYPE_INIT;
 // used by setUserData() and getUserData()
 typedef SbHash<const SoFieldContainer *, void *> UserDataMap;
 static UserDataMap * sofieldcontainer_userdata_dict = NULL;
+static void * sofieldcontainer_userdata_mutex = NULL;
+
+class SoFieldContainerUserDataLock {
+public:
+  SoFieldContainerUserDataLock(void) : mutex(sofieldcontainer_userdata_mutex) {
+    if (this->mutex) { CC_MUTEX_LOCK(this->mutex); }
+  }
+  ~SoFieldContainerUserDataLock(void) {
+    if (this->mutex) { CC_MUTEX_UNLOCK(this->mutex); }
+  }
+private:
+  SoFieldContainerUserDataLock(const SoFieldContainerUserDataLock &);
+  SoFieldContainerUserDataLock & operator=(const SoFieldContainerUserDataLock &);
+  void * mutex;
+};
 
 void
 sofieldcontainer_userdata_cleanup(void)
 {
-  delete sofieldcontainer_userdata_dict;
-  sofieldcontainer_userdata_dict = NULL;
+  {
+    SoFieldContainerUserDataLock lock;
+    delete sofieldcontainer_userdata_dict;
+    sofieldcontainer_userdata_dict = NULL;
+  }
+  CC_MUTEX_DESTRUCT(sofieldcontainer_userdata_mutex);
 }
 
 // *************************************************************************
@@ -144,7 +164,10 @@ SoFieldContainer::~SoFieldContainer()
   // area that this destructed instance is placed at. So we must
   // remove our entry (if any -- we can just ignore the return value,
   // no harm is done if no data was set for this instance).
-  (void)sofieldcontainer_userdata_dict->erase(this);
+  SoFieldContainerUserDataLock lock;
+  if (sofieldcontainer_userdata_dict) {
+    (void)sofieldcontainer_userdata_dict->erase(this);
+  }
 }
 
 // *************************************************************************
@@ -248,6 +271,7 @@ SoFieldContainer::initClass(void)
   SoFieldContainer::classTypeId =
     SoType::createType(inherited::getClassTypeId(), "FieldContainer", NULL);
 
+  CC_MUTEX_CONSTRUCT(sofieldcontainer_userdata_mutex);
   sofieldcontainer_userdata_dict = new UserDataMap;
   coin_atexit(sofieldcontainer_userdata_cleanup, CC_ATEXIT_NORMAL);
 
@@ -771,6 +795,10 @@ SoFieldContainer::getFieldData(void) const
   engine / dragger / whatever subclasses which need to account for
   internal data that are not handled automatically.
 
+  Non-NULL user data set with setUserData() is copied as the same pointer.
+  Coin does not clone or take ownership of the pointed-to object; the
+  application must manage its lifetime across both containers.
+
   For copying nodes from application code, you should not invoke this
   function directly, but rather call the SoNode::copy() function:
 
@@ -807,7 +835,9 @@ SoFieldContainer::copyContents(const SoFieldContainer * from,
   this->setName(from->getName());
   this->donotify = from->donotify;
   this->copyFieldValues(from, copyconnections);
-  if (from->getUserData()) this->setUserData(from->getUserData());
+  // User data is borrowed and is copied as the same pointer.
+  void * userdata = from->getUserData();
+  if (userdata) this->setUserData(userdata);
 }
 
 
@@ -1266,18 +1296,32 @@ SoFieldContainer::getFieldsMemorySize(size_t & managed, size_t & unmanaged) cons
   that is in some way related to the field container. getUserData()
   can later be used to retrieve the pointer.
 
+  Coin does not own, delete, or clone \a userdata. A copied container
+  receives the same pointer, so the application must keep the pointed-to
+  object alive as long as either container may use it. Passing \c NULL
+  clears the value returned by getUserData(). Calls on distinct live
+  containers, and concurrent access to this container's user data, are
+  synchronized; the application must synchronize access to the
+  pointed-to object and the container's destruction separately.
+
   \sa getUserData()
   \since Coin 2.0
 */
 void
 SoFieldContainer::setUserData(void * userdata) const
 {
-  (void)sofieldcontainer_userdata_dict->put(this, userdata);
+  SoFieldContainerUserDataLock lock;
+  if (!sofieldcontainer_userdata_dict) return;
+  if (userdata) (void)sofieldcontainer_userdata_dict->put(this, userdata);
+  else (void)sofieldcontainer_userdata_dict->erase(this);
 }
 
 /*!
   Return the generic user data pointer for this field container, or
   NULL if no user data have been set.
+
+  The returned pointer is borrowed. Its lifetime is managed by the
+  application, including when another thread replaces the pointer.
 
   \sa setUserData()
   \since Coin 2.0
@@ -1286,7 +1330,9 @@ void *
 SoFieldContainer::getUserData(void) const
 {
   void * tmp = NULL;
-  if (sofieldcontainer_userdata_dict->get(this, tmp)) {
+  SoFieldContainerUserDataLock lock;
+  if (sofieldcontainer_userdata_dict &&
+      sofieldcontainer_userdata_dict->get(this, tmp)) {
     return tmp;
   }
   return NULL;
