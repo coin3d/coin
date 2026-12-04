@@ -52,6 +52,7 @@
 
 #include <cstring>
 #include <cassert>
+#include <memory>
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -66,9 +67,17 @@
 #include <Inventor/fields/SoSField.h>
 #include <Inventor/fields/SoSFImage.h>
 #include <Inventor/fields/SoSFImage3.h>
+#include <Inventor/fields/SoSFEngine.h>
+#include <Inventor/fields/SoMFEngine.h>
+#include <Inventor/fields/SoSFNode.h>
+#include <Inventor/fields/SoMFNode.h>
+#include <Inventor/fields/SoSFPath.h>
+#include <Inventor/fields/SoMFPath.h>
 #include <Inventor/lists/SoFieldList.h>
+#include <Inventor/misc/SoChildList.h>
 #include <Inventor/misc/SoProto.h>
 #include <Inventor/misc/SoProtoInstance.h>
+#include <Inventor/nodes/SoNode.h>
 #include <Inventor/threads/SbStorage.h>
 
 #include <Inventor/SbTypeInfo.h>
@@ -81,6 +90,7 @@
 #define COIN_INTERNAL
 
 #include "tidbitsp.h"
+#include "fields/SoFieldContainerCopyP.h"
 #include "misc/SbHash.h"
 #include "io/SoWriterefCounter.h"
 #include "coindefs.h" // COIN_STUB()
@@ -844,9 +854,18 @@ SoFieldContainer::initCopyDict(void)
   // corresponding parallel lists, so they are stacked atop of the
   // already existing copy dictionaries (if any).
 
-  // Push on stack.
-  copydict->copiedinstancestack->insert(new SoFieldContainerCopyMap, 0);
-  copydict->contentscopiedstack->insert(new ContentsCopiedMap, 0);
+  std::unique_ptr<SoFieldContainerCopyMap> copiedinstances(new SoFieldContainerCopyMap);
+  std::unique_ptr<ContentsCopiedMap> contentscopied(new ContentsCopiedMap);
+  copydict->copiedinstancestack->insert(copiedinstances.get(), 0);
+  try {
+    copydict->contentscopiedstack->insert(contentscopied.get(), 0);
+  }
+  catch (...) {
+    copydict->copiedinstancestack->remove(0);
+    throw;
+  }
+  copiedinstances.release();
+  contentscopied.release();
 }
 
 
@@ -1037,6 +1056,105 @@ SoFieldContainer::copyDone(void)
   // Pop off stack.
   copydict->copiedinstancestack->remove(0);
   copydict->contentscopiedstack->remove(0);
+}
+
+static void
+sofieldcontainer_clear_copy_field(SoField * field)
+{
+  if (!field) return;
+  try {
+    field->disconnect();
+
+    const SoType type = field->getTypeId();
+    if (type.isDerivedFrom(SoSFNode::getClassTypeId())) {
+      static_cast<SoSFNode *>(field)->setValue(NULL);
+    }
+    else if (type.isDerivedFrom(SoMFNode::getClassTypeId())) {
+      static_cast<SoMFNode *>(field)->deleteValues(0);
+    }
+    else if (type.isDerivedFrom(SoSFEngine::getClassTypeId())) {
+      static_cast<SoSFEngine *>(field)->setValue(NULL);
+    }
+    else if (type.isDerivedFrom(SoMFEngine::getClassTypeId())) {
+      static_cast<SoMFEngine *>(field)->deleteValues(0);
+    }
+    else if (type.isDerivedFrom(SoSFPath::getClassTypeId())) {
+      static_cast<SoSFPath *>(field)->setValue(NULL);
+    }
+    else if (type.isDerivedFrom(SoMFPath::getClassTypeId())) {
+      static_cast<SoMFPath *>(field)->deleteValues(0);
+    }
+  }
+  catch (...) {
+  }
+}
+
+static void
+sofieldcontainer_break_copy_references(SoFieldContainer * copy)
+{
+  try {
+    copy->enableNotify(FALSE);
+  }
+  catch (...) {
+  }
+
+  bool clearedfields = false;
+  try {
+    SoFieldList fields;
+    const int numfields = copy->getAllFields(fields);
+    for (int i = 0; i < numfields; ++i) {
+      sofieldcontainer_clear_copy_field(fields[i]);
+    }
+    clearedfields = true;
+  }
+  catch (...) {
+  }
+
+  if (!clearedfields) {
+    try {
+      const SoFieldData * fd = copy->getFieldData();
+      if (fd) {
+        const int numfields = fd->getNumFields();
+        for (int i = 0; i < numfields; ++i) {
+          sofieldcontainer_clear_copy_field(fd->getField(copy, i));
+        }
+      }
+    }
+    catch (...) {
+    }
+  }
+
+  try {
+    SoNode * node = coin_safe_cast<SoNode *>(copy);
+    if (node) {
+      SoChildList * children = node->getChildren();
+      if (children) children->truncate(0);
+    }
+  }
+  catch (...) {
+  }
+}
+
+void
+sofieldcontainer_abort_copydict(void)
+{
+  sofieldcontainer_copydict * copydict = sofieldcontainer_get_copydict();
+  if (copydict->copiedinstancestack->getLength() > 0) {
+    SoFieldContainerCopyMap * copiedinstances = (*(copydict->copiedinstancestack))[0];
+    if (copiedinstances) {
+      // Break strong reference cycles created among newly copied instances
+      // before copyDone() releases the dictionary's own references.
+      for (SoFieldContainerCopyMap::const_iterator iter = copiedinstances->const_begin();
+           iter != copiedinstances->const_end();
+           ++iter) {
+        if (iter->obj && iter->obj != iter->key) {
+          sofieldcontainer_break_copy_references(
+            const_cast<SoFieldContainer *>(iter->obj));
+        }
+      }
+    }
+  }
+  SoFieldContainer::copyDone();
 }
 
 // Documented in superclass.

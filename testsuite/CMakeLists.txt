@@ -1,3 +1,8 @@
+# Exercise copy dictionary cleanup after extension code throws.
+add_executable(CoinSoFieldContainerCopyExceptionTest SoFieldContainerCopyExceptionTest.cpp)
+target_link_libraries(CoinSoFieldContainerCopyExceptionTest Coin)
+add_test(NAME SoFieldContainerCopyException COMMAND CoinSoFieldContainerCopyExceptionTest)
+
 # This regression test exercises limit handling without an OpenGL display.
 add_executable(CoinPbufferLimitsTest PbufferLimitsTest.cpp)
 target_include_directories(CoinPbufferLimitsTest PRIVATE ${PROJECT_SOURCE_DIR}/src)

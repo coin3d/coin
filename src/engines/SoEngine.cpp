@@ -62,6 +62,7 @@
 
 #include "SbBasicP.h"
 #include "engines/SoEngineEvaluationP.h"
+#include "fields/SoFieldContainerCopyP.h"
 
 #include <Inventor/engines/SoEngines.h>
 #include <Inventor/engines/SoNodeEngine.h>
@@ -482,24 +483,24 @@ SoEngine::copy(void) const
   // SoNode::addToCopyDict() (minus the children traversal -- engines
   // don't have children).
 
-  SoFieldContainer::initCopyDict();
+  SoFieldContainerCopyDictScope copydict;
   // This snippet is the same as SoNode::addToCopyDict().
-  SoEngine * cp = coin_assert_cast<SoEngine *>(SoFieldContainer::checkCopy(this));
+  SoEngine * cp = coin_safe_cast<SoEngine *>(SoFieldContainer::checkCopy(this));
   if (!cp) {
     cp = static_cast<SoEngine *>(this->getTypeId().createInstance());
     assert(cp);
     SoFieldContainer::addCopy(this, cp);
   }
   // ref() to make sure the copy is not destructed while copying
-  cp->ref();
+  SoFieldContainerCopyRootRef rootref(cp);
 
   // Call findCopy() to have copyContents() run once.
   const SoEngine * dummy = coin_assert_cast<SoEngine *>(SoFieldContainer::findCopy(this, TRUE));
   if (dummy != cp) assert(false);
 
-  SoFieldContainer::copyDone();
+  copydict.finish();
   // unrefNoDelete() so that we return a copy with reference count 0
-  cp->unrefNoDelete();
+  rootref.releaseNoDelete();
   return cp;
 }
 

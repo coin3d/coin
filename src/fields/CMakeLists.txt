@@ -98,6 +98,7 @@ set(COIN_FIELDS_FILES
 
 # Files excluded from public API documentation, included in complete documentation.
 set(COIN_FIELDS_INTERNAL_FILES
+	SoFieldContainerCopyP.h
 	SoGlobalField.h
 	SoGlobalField.cpp
 	shared.h
