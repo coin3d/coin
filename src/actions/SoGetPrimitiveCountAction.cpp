@@ -60,6 +60,7 @@
 #include <Inventor/elements/SoDecimationTypeElement.h>
 #include <Inventor/elements/SoViewportRegionElement.h>
 
+#include "actions/SoActionP.h"
 #include "actions/SoSubActionP.h"
 
 class SoGetPrimitiveCountActionP {
@@ -380,11 +381,13 @@ SoGetPrimitiveCountAction::incNumImage(void)
 void
 SoGetPrimitiveCountAction::beginTraversal(SoNode * node)
 {
-  this->numtris = 0;
-  this->numlines = 0;
-  this->numpoints = 0;
-  this->numtexts = 0;
-  this->numimages = 0;
+  if (SoActionP::isFirstTraversal(*this)) {
+    this->numtris = 0;
+    this->numlines = 0;
+    this->numpoints = 0;
+    this->numtexts = 0;
+    this->numimages = 0;
+  }
 
   SoViewportRegionElement::set(state, this->pimpl->viewport);
 

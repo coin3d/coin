@@ -1,0 +1,11 @@
+add_executable(CoinActionMultiheadLifecycleTest action-multihead/LifecycleTest.cpp)
+target_link_libraries(CoinActionMultiheadLifecycleTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+foreach(test Hooks Nested)
+  add_test(NAME ActionMultihead${test} COMMAND CoinActionMultiheadLifecycleTest ${test})
+endforeach()
+
+add_executable(CoinActionMultiheadResultsTest action-multihead/ResultsTest.cpp)
+target_link_libraries(CoinActionMultiheadResultsTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+foreach(test BoundingBox Collision PrimitiveCount Search RayPick)
+  add_test(NAME ActionMultihead${test} COMMAND CoinActionMultiheadResultsTest ${test})
+endforeach()

@@ -66,8 +66,16 @@ public:
     } pathlistdata;
   } applieddata;
   SbBool terminated;
+  int applydepth = 0;
+  bool firsttraversal = true;
   SbList <SbList<int> *> pathcodearray;
   int prevenabledelementscounter;
+
+  // Subclasses that collect results can reset them once per apply().
+  static bool isFirstTraversal(const SoAction & action)
+  {
+    return action.pimpl->firsttraversal;
+  }
 
   static SoNode * getProfilerOverlay(void);
   static SoProfilerStats * getProfilerStatsNode(void);

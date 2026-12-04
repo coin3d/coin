@@ -98,6 +98,7 @@ private:
   unsigned int flags;
 
 private:
+  friend class SoGetBoundingBoxActionP;
   SbLazyPimplPtr<SoGetBoundingBoxActionP> pimpl;
 
   SoGetBoundingBoxAction(const SoGetBoundingBoxAction & rhs);

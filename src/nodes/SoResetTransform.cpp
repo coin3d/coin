@@ -59,6 +59,7 @@
 #include <Inventor/elements/SoGLCacheContextElement.h>
 #include <Inventor/elements/SoCacheElement.h>
 
+#include "actions/SoGetBoundingBoxActionP.h"
 #include "nodes/SoSubNodeP.h"
 
 // *************************************************************************
@@ -149,6 +150,7 @@ SoResetTransform::getBoundingBox(SoGetBoundingBoxAction * action)
   }
   if (!this->whatToReset.isIgnored() &&
       (this->whatToReset.getValue() & SoResetTransform::BBOX)) {
+    SoGetBoundingBoxActionP::markBBoxReset(*action);
     action->getXfBoundingBox().makeEmpty();
     action->resetCenter();
   }

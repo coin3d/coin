@@ -212,6 +212,7 @@
 
 #include <cassert>
 #include <cstdlib>
+#include <memory>
 
 #include <Inventor/actions/SoActions.h>
 
@@ -339,6 +340,38 @@ public:
 private:
   SoActionReadLock(const SoActionReadLock &);
   SoActionReadLock & operator=(const SoActionReadLock &);
+};
+
+class SoActionApplyScope {
+public:
+  SoActionApplyScope(SoActionP & action, SoTempPath & path)
+    : action(action), path(path),
+      savedpath(action.applydepth > 0 ? new SoTempPath(path) : NULL),
+      savedterminated(action.terminated), savedfirsttraversal(action.firsttraversal)
+  {
+    ++this->action.applydepth;
+    this->action.firsttraversal = true;
+  }
+
+  ~SoActionApplyScope()
+  {
+    --this->action.applydepth;
+    this->action.firsttraversal = this->savedfirsttraversal;
+    if (this->savedpath) {
+      this->path = *this->savedpath;
+      this->action.terminated = this->savedterminated;
+    }
+  }
+
+private:
+  SoActionApplyScope(const SoActionApplyScope &) = delete;
+  SoActionApplyScope & operator=(const SoActionApplyScope &) = delete;
+
+  SoActionP & action;
+  SoTempPath & path;
+  std::unique_ptr<SoTempPath> savedpath;
+  SbBool savedterminated;
+  bool savedfirsttraversal;
 };
 
 class SoActionProfilerPause {
@@ -483,6 +516,7 @@ void
 SoAction::apply(SoNode * root)
 {
   SoActionReadLock readlock;
+  SoActionApplyScope scope(PRIVATE(this).get(), this->currentpath);
   // need to store these in case action is re-applied
   AppliedCode storedcode = PRIVATE(this)->appliedcode;
   SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
@@ -650,6 +684,7 @@ void
 SoAction::apply(SoPath * path)
 {
   SoActionReadLock readlock;
+  SoActionApplyScope scope(PRIVATE(this).get(), this->currentpath);
   // need to store these in case action in reapplied
   AppliedCode storedcode = PRIVATE(this)->appliedcode;
   SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
@@ -727,6 +762,7 @@ void
 SoAction::apply(const SoPathList & pathlist, SbBool obeysrules)
 {
   SoActionReadLock readlock;
+  SoActionApplyScope scope(PRIVATE(this).get(), this->currentpath);
   // Save the outer invocation even when setup or state creation throws.
   AppliedCode storedcode = PRIVATE(this)->appliedcode;
   SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
@@ -750,78 +786,48 @@ SoAction::apply(const SoPathList & pathlist, SbBool obeysrules)
   (void) this->getState();
 
   PRIVATE(this)->applieddata.pathlistdata.origpathlist = &pathlist;
-  PRIVATE(this)->applieddata.pathlistdata.pathlist = &pathlist;
   PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
   listinitialized = true;
   PRIVATE(this)->appliedcode = PATH_LIST;
-  this->currentpathcode = pathlist[0]->getFullLength() > 1 ?
-    SoAction::IN_PATH : SoAction::BELOW_PATH;
 
-  if (obeysrules) {
-    // GoGoGo
+  const auto applyRoot = [this](const SoPathList & paths) {
+    SoNode * root = paths[0]->getHead();
+    PRIVATE(this)->applieddata.pathlistdata.pathlist = &paths;
+    this->currentpathcode = paths[0]->getFullLength() > 1 ? IN_PATH : BELOW_PATH;
+    this->currentpath.setHead(root);
     if (this->shouldCompactPathList()) {
-      PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(pathlist);
+      PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(paths);
     }
-    this->currentpath.setHead(pathlist[0]->getHead());
-    this->beginTraversal(pathlist[0]->getHead());
-    this->endTraversal(pathlist[0]->getHead());
+
+    this->beginTraversal(root);
+    this->endTraversal(root);
+
     delete PRIVATE(this)->applieddata.pathlistdata.compactlist;
     PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
+    PRIVATE(this)->firsttraversal = false;
+  };
+
+  if (obeysrules) {
+    applyRoot(pathlist);
   }
   else {
-    // make copy of path list and make sure it obeys rules
     SoPathList sortedlist(pathlist);
-    // sort
     sortedlist.sort();
-    // remove unnecessary paths
     sortedlist.uniquify();
-    int num = sortedlist.getLength();
-
-    // if all head nodes are the same we can traverse in one go
-    if (sortedlist[0]->getHead() == sortedlist[num-1]->getHead()) {
-      this->currentpath.setHead(sortedlist[0]->getHead());
-      PRIVATE(this)->applieddata.pathlistdata.pathlist = &sortedlist;
-      if (this->shouldCompactPathList()) {
-        PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(sortedlist);
-      }
-      else {
-        PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
-      }
-      this->beginTraversal(sortedlist[0]->getHead());
-      this->endTraversal(sortedlist[0]->getHead());
-      delete PRIVATE(this)->applieddata.pathlistdata.compactlist;
-      PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
+    const int length = sortedlist.getLength();
+    if (sortedlist[0]->getHead() == sortedlist[length - 1]->getHead()) {
+      applyRoot(sortedlist);
     }
     else {
-      // make one pass per head node. sortedlist is sorted on
-      // different head nodes first, so this is very easy
-      SoNode * head;
-      SoPathList templist;
+      SoPathList rootsubset;
       int i = 0;
-      while (i < num && !this->hasTerminated()) {
-        head = sortedlist[i]->getHead();
-        templist.append(sortedlist[i]);
-        i++;
-        while (i < num && sortedlist[i]->getHead() == head) {
-          templist.append(sortedlist[i]);
-          i++;
-        }
-        PRIVATE(this)->applieddata.pathlistdata.pathlist = &templist;
-        PRIVATE(this)->appliedcode = PATH_LIST;
-        this->currentpathcode = templist[0]->getFullLength() > 1 ?
-          SoAction::IN_PATH : SoAction::BELOW_PATH;
-        this->currentpath.setHead(templist[0]->getHead());
-
-        if (this->shouldCompactPathList()) {
-          PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(templist);
-        }
-        else {
-          PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
-        }
-        this->beginTraversal(templist[0]->getHead());
-        delete PRIVATE(this)->applieddata.pathlistdata.compactlist;
-        PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
-        templist.truncate(0);
+      while (i < length && !this->hasTerminated()) {
+        SoNode * root = sortedlist[i]->getHead();
+        do {
+          rootsubset.append(sortedlist[i++]);
+        } while (i < length && sortedlist[i]->getHead() == root);
+        applyRoot(rootsubset);
+        rootsubset.truncate(0);
       }
     }
   }
