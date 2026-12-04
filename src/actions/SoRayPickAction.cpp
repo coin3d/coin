@@ -159,6 +159,7 @@
 #include <Inventor/errors/SoDebugError.h>
 #endif // COIN_DEBUG
 
+#include "actions/SoActionP.h"
 #include "actions/SoSubActionP.h"
 
 
@@ -1051,7 +1052,9 @@ SoRayPickAction::reset(void)
 void
 SoRayPickAction::beginTraversal(SoNode * node)
 {
-  PRIVATE(this)->cleanupPickedPoints();
+  if (SoActionP::isFirstTraversal(*this)) {
+    PRIVATE(this)->cleanupPickedPoints();
+  }
   this->getState()->push();
   SoViewportRegionElement::set(this->getState(), this->vpRegion);
 

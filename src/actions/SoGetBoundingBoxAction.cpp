@@ -93,6 +93,8 @@
 #include <Inventor/errors/SoDebugError.h>
 #endif // COIN_DEBUG
 
+#include "actions/SoActionP.h"
+#include "actions/SoGetBoundingBoxActionP.h"
 #include "actions/SoSubActionP.h"
 #include "SbBasicP.h"
 
@@ -218,9 +220,11 @@
   \COININTERNAL
 */
 
-class SoGetBoundingBoxActionP {
-public:
-};
+void
+SoGetBoundingBoxActionP::markBBoxReset(SoGetBoundingBoxAction & action)
+{
+  action.pimpl->bboxreset = true;
+}
 
 SO_ACTION_SOURCE(SoGetBoundingBoxAction);
 
@@ -458,6 +462,7 @@ SoGetBoundingBoxAction::checkResetBefore(void)
         SoBBoxModelMatrixElement::reset(this->getState(), curpath->fullPath().getTail());
       }
       if (this->resettype & SoGetBoundingBoxAction::BBOX) {
+        this->pimpl->bboxreset = true;
         this->bbox.makeEmpty();
         this->bbox.setTransform(SbMatrix::identity());
         this->resetCenter();
@@ -482,6 +487,7 @@ SoGetBoundingBoxAction::checkResetAfter(void)
         SoBBoxModelMatrixElement::reset(this->getState(), curpath->fullPath().getTail());
       }
       if (this->resettype & SoGetBoundingBoxAction::BBOX) {
+        this->pimpl->bboxreset = true;
         this->bbox.makeEmpty();
         this->bbox.setTransform(SbMatrix::identity());
         this->resetCenter();
@@ -595,9 +601,38 @@ SoGetBoundingBoxAction::resetCenter(void)
 void
 SoGetBoundingBoxAction::beginTraversal(SoNode * node)
 {
+  if (SoActionP::isFirstTraversal(*this)) {
+    this->pimpl->rootbbox.makeEmpty();
+    this->pimpl->numrootcenters = 0;
+  }
+  this->pimpl->bboxreset = false;
   this->resetCenter();
   this->bbox.makeEmpty();
 
   SoViewportRegionElement::set(this->getState(), this->vpregion);
   inherited::beginTraversal(node);
+
+  // If a bounding box reset happened during this root traversal (via
+  // setResetPath() or SoResetTransform::BBOX), discard previously
+  // accumulated root boxes and centers.
+  if (this->pimpl->bboxreset) {
+    this->pimpl->rootbbox.makeEmpty();
+    this->pimpl->numrootcenters = 0;
+  }
+  if (!this->bbox.isEmpty()) {
+    this->pimpl->rootbbox.extendBy(this->bbox);
+  }
+  this->bbox = this->pimpl->rootbbox;
+
+  // Each root reports its own center. Combine them like a group combines
+  // the centers of its children, without counting roots with no center.
+  if (this->isCenterSet()) {
+    if (this->pimpl->numrootcenters == 0) this->pimpl->rootcentersum = this->center;
+    else this->pimpl->rootcentersum += this->center;
+    ++this->pimpl->numrootcenters;
+  }
+  if (this->pimpl->numrootcenters != 0) {
+    this->center = this->pimpl->rootcentersum / float(this->pimpl->numrootcenters);
+    this->flags |= CENTER_SET;
+  }
 }

@@ -159,6 +159,7 @@ private:
   PathCode currentpathcode;
 
 private:
+  friend class SoActionP;
   SbPimplPtr<SoActionP> pimpl;
 
   // NOT IMPLEMENTED:
