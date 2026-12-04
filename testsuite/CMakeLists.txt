@@ -725,6 +725,9 @@ endforeach()
 add_library(CoinCHeapHeaderCompileTest OBJECT CHeapHeaderCompileTest.c)
 target_link_libraries(CoinCHeapHeaderCompileTest PRIVATE Coin)
 
+add_library(CoinSoRefPtrHeaderCompileTest OBJECT SoRefPtrHeaderCompileTest.cpp)
+target_link_libraries(CoinSoRefPtrHeaderCompileTest PRIVATE Coin)
+
 include(RegressionTests.cmake)
 
 include(CheckCoreGLHeaders.cmake)
