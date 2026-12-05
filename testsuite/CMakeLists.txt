@@ -1,5 +1,12 @@
 include(SbSmallMapTests.cmake)
 
+if(COIN_THREADSAFE)
+  find_package(Threads REQUIRED)
+  add_executable(CoinSoBaseRefCountThreadTest SoBaseRefCountThreadTest.cpp)
+  target_link_libraries(CoinSoBaseRefCountThreadTest Coin Threads::Threads)
+  add_test(NAME SoBaseRefCountThread COMMAND CoinSoBaseRefCountThreadTest)
+endif()
+
 if(COIN_BUILD_LEGACY_GL_RENDERER)
   find_package(Threads REQUIRED)
   add_executable(CoinBumpProgramTest bumprender/FailureTest.cpp)

@@ -187,7 +187,51 @@ unsigned int SbHashFunc(const SoBase * key) noexcept {
 /*!
   Constructor. The initial reference count will be set to zero.
  */
+static const uint32_t SOBASE_REFCOUNT_MASK = 0x0FFFFFFFu;
+static const uint32_t SOBASE_REFCOUNT_SIGN = 0x08000000u;
+static const int32_t SOBASE_MAX_REFCOUNT = (1 << 27) - 1;
+static const unsigned int SOBASE_ALIVE_SHIFT = 28;
+static const uint32_t SOBASE_ALIVE_MASK = 0xFu << SOBASE_ALIVE_SHIFT;
+static const uint32_t SOBASE_ALIVE_BITS = static_cast<uint32_t>(ALIVE_PATTERN) << SOBASE_ALIVE_SHIFT;
+static const uint32_t SOBASE_DEAD_BITS = static_cast<uint32_t>((~ALIVE_PATTERN) & 0xf) << SOBASE_ALIVE_SHIFT;
+
+static inline int32_t
+sobase_unpack_refcount(uint32_t word)
+{
+  const uint32_t raw = word & SOBASE_REFCOUNT_MASK;
+  return (raw & SOBASE_REFCOUNT_SIGN) ? static_cast<int32_t>(raw | ~SOBASE_REFCOUNT_MASK)
+                                      : static_cast<int32_t>(raw);
+}
+
+static inline uint32_t
+sobase_pack_objdata(int32_t refcount, uint32_t alivebits)
+{
+  return (static_cast<uint32_t>(refcount) & SOBASE_REFCOUNT_MASK) | alivebits;
+}
+
+static inline bool
+sobase_is_alive_word(uint32_t word)
+{
+  return (word & SOBASE_ALIVE_MASK) == SOBASE_ALIVE_BITS;
+}
+
+static void
+sobase_report_not_alive(const SoBase * base)
+{
+  SoDebugError::post("SoBase::assertAlive",
+                     "Detected an attempt to access an instance (%p) of an "
+                     "SoBase-derived class after it was destructed!  "
+                     "This is most likely to be the result of some grave "
+                     "programming error in the application / client "
+                     "code (or less likely: internal library code), "
+                     "causing premature destruction of a reference "
+                     "counted object instance. This check was called "
+                     "from a dangling reference to it.", base);
+  assert(FALSE && "SoBase-object no longer alive!");
+}
+
 SoBase::SoBase(void)
+  : objdata(sobase_pack_objdata(0, SOBASE_ALIVE_BITS))
 {
   COIN_CHECK_THREAD();
 
@@ -203,13 +247,6 @@ SoBase::SoBase(void)
          "An SoBase-derived class was attempted instantiated *before* Coin initialization. (Have you perhaps placed an SoBase-derived instance (e.g. a scene graph node) in non-heap memory?) See SoBase class documentation for more info.");
 
   cc_rbptree_init(&this->auditortree);
-
-  this->objdata.referencecount = 0;
-
-  // For debugging -- we try to catch dangling references after
-  // premature destruction. See the SoBase::assertAlive() method for
-  // further doc.
-  this->objdata.alive = ALIVE_PATTERN;
 
   // For debugging, store a pointer to all SoBase-instances.
 #if COIN_DEBUG
@@ -238,7 +275,13 @@ SoBase::~SoBase()
 
   // Set the 4 bits of bitpattern to anything but the "magic" pattern
   // used to check that we are still alive.
-  this->objdata.alive = (~ALIVE_PATTERN) & 0xf;
+  uint32_t expected = this->objdata.load(std::memory_order_relaxed);
+  while (!this->objdata.compare_exchange_weak(
+           expected,
+           (expected & SOBASE_REFCOUNT_MASK) | SOBASE_DEAD_BITS,
+           std::memory_order_acq_rel,
+           std::memory_order_relaxed)) {
+  }
 
   if (SoBase::PImpl::auditordict) {
     //SoAuditorList * l;
@@ -373,7 +416,6 @@ SoBase::initClass(void)
   SoBase::PImpl::refwriteprefix = new SbString("+");
   SoBase::PImpl::allbaseobj = new SoBaseSet;
 
-  CC_MUTEX_CONSTRUCT(SoBase::PImpl::mutex);
   CC_MUTEX_CONSTRUCT(SoBase::PImpl::obj2name_mutex);
   CC_MUTEX_CONSTRUCT(SoBase::PImpl::name2obj_mutex);
   CC_MUTEX_CONSTRUCT(SoBase::PImpl::allbaseobj_mutex);
@@ -414,7 +456,6 @@ SoBase::cleanClass(void)
 
   SoBase::classTypeId STATIC_SOTYPE_INIT;
 
-  CC_MUTEX_DESTRUCT(SoBase::PImpl::mutex);
   CC_MUTEX_DESTRUCT(SoBase::PImpl::obj2name_mutex);
   CC_MUTEX_DESTRUCT(SoBase::PImpl::allbaseobj_mutex);
   CC_MUTEX_DESTRUCT(SoBase::PImpl::name2obj_mutex);
@@ -449,17 +490,9 @@ SoBase::cleanClass(void)
 void
 SoBase::assertAlive(void) const
 {
-  if (this->objdata.alive != ALIVE_PATTERN) {
-    SoDebugError::post("SoBase::assertAlive",
-                       "Detected an attempt to access an instance (%p) of an "
-                       "SoBase-derived class after it was destructed!  "
-                       "This is most likely to be the result of some grave "
-                       "programming error in the application / client "
-                       "code (or less likely: internal library code), "
-                       "causing premature destruction of a reference "
-                       "counted object instance. This check was called "
-                       "from a dangling reference to it.", this);
-    assert(FALSE && "SoBase-object no longer alive!");
+  const uint32_t word = this->objdata.load(std::memory_order_acquire);
+  if (!sobase_is_alive_word(word)) {
+    sobase_report_not_alive(this);
   }
 }
 
@@ -479,40 +512,40 @@ SoBase::ref(void) const
 {
   COIN_CHECK_THREAD();
 
-  if (COIN_DEBUG) this->assertAlive();
-
-  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
+  uint32_t expected = this->objdata.load(std::memory_order_relaxed);
+  int32_t newrefcount = 0;
+  for (;;) {
 #if COIN_DEBUG
-  int32_t currentrefcount = this->objdata.referencecount;
+    if (!sobase_is_alive_word(expected)) {
+      sobase_report_not_alive(this);
+      return;
+    }
 #endif // COIN_DEBUG
-  this->objdata.referencecount++;
-  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
-
-#if COIN_DEBUG
-  if (this->objdata.referencecount < currentrefcount) {
-    SoDebugError::post("SoBase::ref",
-                       "%p ('%s') - referencecount overflow!: %d -> %d",
-                       this, this->getTypeId().getName().getString(),
-                       currentrefcount, this->objdata.referencecount);
-
-    // The reference counter is contained within 27 bits of signed
-    // integer, which means it can go up to about ~67 million
-    // references. It's hard to imagine that this should be too small,
-    // so we don't bother to try to handle overflows any better than
-    // this.
-    //
-    // If we should ever revert this decision, look in Coin-1 for how
-    // to handle overflows graciously.
-    assert(FALSE && "reference count overflow");
+    const int32_t current = sobase_unpack_refcount(expected);
+    if (current >= SOBASE_MAX_REFCOUNT) {
+      SoDebugError::post("SoBase::ref",
+                         "%p ('%s') - reference count overflow at %d",
+                         this, this->getTypeId().getName().getString(),
+                         current);
+      assert(FALSE && "reference count overflow");
+      return;
+    }
+    newrefcount = current + 1;
+    const uint32_t desired = sobase_pack_objdata(newrefcount, expected & SOBASE_ALIVE_MASK);
+    if (this->objdata.compare_exchange_weak(
+          expected, desired,
+          std::memory_order_relaxed,
+          std::memory_order_relaxed)) {
+      break;
+    }
   }
-#endif // COIN_DEBUG
 
 #if COIN_DEBUG
   if (SoBase::PImpl::tracerefs) {
     SoDebugError::postInfo("SoBase::ref",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           newrefcount);
   }
 #endif // COIN_DEBUG
 }
@@ -531,20 +564,35 @@ SoBase::unref(void) const
 {
   COIN_CHECK_THREAD();
 
-  if (COIN_DEBUG) this->assertAlive();
-
-  CC_MUTEX_LOCK(SoBase::PImpl::mutex);
-  this->objdata.referencecount--;
-  int refcount = this->objdata.referencecount;
-
-  CC_MUTEX_UNLOCK(SoBase::PImpl::mutex);
+  uint32_t expected = this->objdata.load(std::memory_order_relaxed);
+  int32_t refcount = 0;
+  for (;;) {
+#if COIN_DEBUG
+    if (!sobase_is_alive_word(expected)) {
+      sobase_report_not_alive(this);
+      return;
+    }
+#endif // COIN_DEBUG
+    const int32_t current = sobase_unpack_refcount(expected);
+    if (current >= SOBASE_MAX_REFCOUNT) {
+      return;
+    }
+    refcount = current - 1;
+    const uint32_t desired = sobase_pack_objdata(refcount, expected & SOBASE_ALIVE_MASK);
+    if (this->objdata.compare_exchange_weak(
+          expected, desired,
+          std::memory_order_acq_rel,
+          std::memory_order_relaxed)) {
+      break;
+    }
+  }
 
 #if COIN_DEBUG
   if (SoBase::PImpl::tracerefs) {
     SoDebugError::postInfo("SoBase::unref",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           refcount);
   }
   if (refcount < 0) {
     // Do the debug output in two calls, since the getTypeId() might
@@ -572,15 +620,35 @@ SoBase::unrefNoDelete(void) const
 {
   COIN_CHECK_THREAD();
 
-  if (COIN_DEBUG) this->assertAlive();
+  uint32_t expected = this->objdata.load(std::memory_order_relaxed);
+  int32_t refcount = 0;
+  for (;;) {
+#if COIN_DEBUG
+    if (!sobase_is_alive_word(expected)) {
+      sobase_report_not_alive(this);
+      return;
+    }
+#endif // COIN_DEBUG
+    const int32_t current = sobase_unpack_refcount(expected);
+    if (current >= SOBASE_MAX_REFCOUNT) {
+      return;
+    }
+    refcount = current - 1;
+    const uint32_t desired = sobase_pack_objdata(refcount, expected & SOBASE_ALIVE_MASK);
+    if (this->objdata.compare_exchange_weak(
+          expected, desired,
+          std::memory_order_acq_rel,
+          std::memory_order_relaxed)) {
+      break;
+    }
+  }
 
-  this->objdata.referencecount--;
 #if COIN_DEBUG
   if (SoBase::PImpl::tracerefs) {
     SoDebugError::postInfo("SoBase::unrefNoDelete",
                            "%p ('%s') - referencecount: %d",
                            this, this->getTypeId().getName().getString(),
-                           this->objdata.referencecount);
+                           refcount);
   }
 #endif // COIN_DEBUG
 }
@@ -591,7 +659,7 @@ SoBase::unrefNoDelete(void) const
 int32_t
 SoBase::getRefCount(void) const
 {
-  return this->objdata.referencecount;
+  return sobase_unpack_refcount(this->objdata.load(std::memory_order_acquire));
 }
 
 /*!
