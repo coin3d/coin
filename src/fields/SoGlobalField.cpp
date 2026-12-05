@@ -324,12 +324,16 @@ SoGlobalField::readInstance(SoInput * in, unsigned short COIN_UNUSED_ARG(flags))
   inherited::setName(fieldname);
 
   SoField * f = static_cast<SoField *>(fieldtype.createInstance());
+  // Set container before reading so SoField::setContainer()'s
+  // setDefault(TRUE) does not clobber the non-default state set by
+  // SoField::read().
+  f->setContainer(this);
   if (!f->read(in, fieldname)) {
+    f->setContainer(NULL);
     delete f;
     return FALSE;
   }
 
-  f->setContainer(this);
   this->classfielddata = new SoFieldData;
   this->classfielddata->addField(this, fieldname, f);
 
