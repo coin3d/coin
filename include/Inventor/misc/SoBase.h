@@ -33,6 +33,8 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 \**************************************************************************/
 
+#include <atomic>
+
 #include <Inventor/SoType.h>
 #include <Inventor/lists/SoAuditorList.h>
 #include <Inventor/C/base/rbptree.h>
@@ -120,10 +122,9 @@ private:
 
   static SoType classTypeId;
 
-  struct {
-    mutable signed int referencecount : 28;
-    mutable unsigned int alive : 4;
-  } objdata;
+  // Coin 5 ABI: packed 32-bit atomic storing signed 28-bit refcount (low 28 bits)
+  // and 4-bit alive pattern (high 4 bits). Eliminates global SoBase::PImpl::mutex.
+  mutable std::atomic<uint32_t> objdata;
 
   void doNotify(SoNotList * l, const void * auditor, const SoNotRec::Type type);
   cc_rbptree auditortree;
