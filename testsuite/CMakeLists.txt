@@ -630,6 +630,14 @@ set_target_properties(CoinXmlTransactionalReadTest PROPERTIES
 add_test(NAME CoinXmlTransactionalRead COMMAND CoinXmlTransactionalReadTest)
 set_tests_properties(CoinXmlTransactionalRead PROPERTIES TIMEOUT 10)
 
+add_executable(SoGlobalFieldTypeTest SoGlobalFieldTypeTest.cpp)
+target_link_libraries(SoGlobalFieldTypeTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+target_include_directories(SoGlobalFieldTypeTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include
+  ${PROJECT_BINARY_DIR}/include
+  ${COIN_TARGET_INCLUDE_DIRECTORIES})
+add_test(NAME SoGlobalFieldType COMMAND SoGlobalFieldTypeTest)
+
 if(COIN_BUILD_FUZZERS)
   set(COIN_XML_FUZZ_CORPUS "${CMAKE_CURRENT_BINARY_DIR}/xml-fuzz-corpus")
   file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus/"
