@@ -611,6 +611,14 @@ target_include_directories(SoPathChildAppendTest PRIVATE
   ${COIN_TARGET_INCLUDE_DIRECTORIES})
 add_test(NAME SoPathChildAppend COMMAND SoPathChildAppendTest)
 
+add_executable(SoDBCreateGlobalFieldValidationTest SoDBCreateGlobalFieldValidationTest.cpp)
+target_link_libraries(SoDBCreateGlobalFieldValidationTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+target_include_directories(SoDBCreateGlobalFieldValidationTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include
+  ${PROJECT_BINARY_DIR}/include
+  ${COIN_TARGET_INCLUDE_DIRECTORIES})
+add_test(NAME SoDBCreateGlobalFieldValidation COMMAND SoDBCreateGlobalFieldValidationTest)
+
 set(COIN_XML_TRANSACTION_TEST_DIRECTORY
   "${CMAKE_CURRENT_BINARY_DIR}/xml-transactional-read")
 file(MAKE_DIRECTORY "${COIN_XML_TRANSACTION_TEST_DIRECTORY}")
