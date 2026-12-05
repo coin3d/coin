@@ -45,7 +45,6 @@
 #include <Inventor/SoDB.h>
 #include <Inventor/fields/SoField.h>
 
-#include "threads/threadsutilp.h"
 #include "upgraders/SoUpgrader.h"
 #include "nodes/SoUnknownNode.h"
 #include "fields/SoGlobalField.h"
@@ -107,37 +106,6 @@ SoBase::PImpl::readNode(SoInput * in)
   if (!SoBase::PImpl::readBase(in, name, node)) return NULL;
   assert(node->isOfType(SoNode::getClassTypeId()));
   return (SoNode *) node;
-}
-
-// Remove reference from a name to the instance pointer.
-void
-SoBase::PImpl::removeName2Obj(SoBase * const base, const char * const name)
-{
-  CC_MUTEX_LOCK(SoBase::PImpl::name2obj_mutex);
-  SbHash<const char*, SbPList*>::const_iterator iter = SoBase::PImpl::name2obj->find(name);
-  SbBool found = (iter != SoBase::PImpl::name2obj->const_end());
-  assert(found);
-  if (!found) {
-    CC_MUTEX_UNLOCK(SoBase::PImpl::name2obj_mutex);
-    return;
-  }
-
-  SbPList * l = iter->obj;
-
-  const int i = l->find(base);
-  assert(i >= 0);
-  l->remove(i);
-
-  CC_MUTEX_UNLOCK(SoBase::PImpl::name2obj_mutex);
-}
-
-// Remove a reference from an instance pointer to its associated name.
-void
-SoBase::PImpl::removeObj2Name(SoBase * const base, const char * const COIN_UNUSED_ARG(name))
-{
-  CC_MUTEX_LOCK(SoBase::PImpl::obj2name_mutex);
-  SoBase::PImpl::obj2name->erase(base);
-  CC_MUTEX_UNLOCK(SoBase::PImpl::obj2name_mutex);
 }
 
 void

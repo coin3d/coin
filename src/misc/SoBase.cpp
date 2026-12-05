@@ -68,6 +68,8 @@
 
 #include <cassert>
 #include <cstring>
+#include <memory>
+#include <mutex>
 
 #include <Inventor/C/tidbits.h>
 #include <Inventor/SoDB.h>
@@ -89,6 +91,7 @@
 #include "nodes/SoUnknownNode.h"
 #include "fields/SoGlobalField.h"
 #include "misc/SbHash.h"
+#include "base/namemap.h"
 #include "upgraders/SoUpgrader.h"
 #include "threads/threadsutilp.h"
 #include "tidbitsp.h"
@@ -180,6 +183,34 @@ SoType SoBase::classTypeId STATIC_SOTYPE_INIT;
 //
 // <mortene@sim.no>
 #define ALIVE_PATTERN 0xd
+
+static std::mutex &
+sobase_name_registry_mutex()
+{
+  // Coin's exit handlers can destroy objects after C++ static destructors.
+  static std::mutex * const mutex = new std::mutex;
+  return *mutex;
+}
+
+typedef std::lock_guard<std::mutex> SoBaseNameRegistryLock;
+
+// A virtual getTypeId() called under the lookup lock can read getName() or
+// perform nested lookups. Keep writes non-recursive so callbacks cannot
+// invalidate the active list.
+static thread_local int sobase_name_lookup_depth = 0;
+
+class SoBaseNameLookupLock {
+public:
+  SoBaseNameLookupLock() : lock(sobase_name_registry_mutex(), std::defer_lock)
+  {
+    if (sobase_name_lookup_depth == 0) this->lock.lock();
+    ++sobase_name_lookup_depth;
+  }
+  ~SoBaseNameLookupLock() { --sobase_name_lookup_depth; }
+
+private:
+  std::unique_lock<std::mutex> lock;
+};
 
 unsigned int SbHashFunc(const SoBase * key) noexcept {
   return SbHashFunc(reinterpret_cast<size_t>(key));
@@ -303,8 +334,8 @@ sobase_sensor_add_cb(void * auditor, void * type, void * closure)
 void
 SoBase::destroy(void)
 {
-  SbName name = this->getName();
 #if COIN_DEBUG && 0 // debug
+  SbName name = this->getName();
   SoType t = this->getTypeId();
   SoDebugError::postInfo("SoBase::destroy", "start -- %p '%s' ('%s')",
                          this, t.getName().getString(), name.getString());
@@ -328,8 +359,11 @@ SoBase::destroy(void)
   for (int j = 0; j < auditingsensors.getLength(); j++)
     auditingsensors[j]->dyingReference();
 
-  // Link out instance name from the list of all SoBase instances.
-  if (name != SbName::empty()) SoBase::PImpl::removeName2Obj(this, name.getString());
+  // A dying-reference callback may have changed the registered name.
+  {
+    const SoBaseNameRegistryLock lock(sobase_name_registry_mutex());
+    SoBase::PImpl::removeRegisteredName(this);
+  }
 
 #if COIN_DEBUG && 0 // debug
   SoDebugError::postInfo("SoBase::destroy", "delete this %p", this);
@@ -337,9 +371,6 @@ SoBase::destroy(void)
 
   // Harakiri!
   delete this;
-
-  // Link out obj-pointer to name reference now that object is dead.
-  if (name != SbName::empty()) SoBase::PImpl::removeObj2Name(this, name.getString());
 
 #if COIN_DEBUG && 0 // debug
   SoDebugError::postInfo("SoBase::destroy", "done -- %p '%s' ('%s')",
@@ -400,20 +431,25 @@ SoBase::cleanClass(void)
   assert(SoBase::PImpl::name2obj);
   assert(SoBase::PImpl::obj2name);
 
-  // Delete the SbPLists in the dictionaries.
-  for(
-      SbHash<const char *, SbPList *>::const_iterator iter =
-       SoBase::PImpl::name2obj->const_begin();
-      iter!=SoBase::PImpl::name2obj->const_end();
-      ++iter
+  // Delete the SbPLists in the dictionaries under the registry lock so
+  // late destructors observe null pointers instead of freed maps.
+  {
+    const SoBaseNameRegistryLock lock(sobase_name_registry_mutex());
+    if (SoBase::PImpl::name2obj) {
+      for (
+        SbHash<const char *, SbPList *>::const_iterator iter =
+         SoBase::PImpl::name2obj->const_begin();
+        iter != SoBase::PImpl::name2obj->const_end();
+        ++iter
       ) {
-    delete iter->obj;
+        delete iter->obj;
+      }
+      delete SoBase::PImpl::name2obj; SoBase::PImpl::name2obj = NULL;
+    }
+    delete SoBase::PImpl::obj2name; SoBase::PImpl::obj2name = NULL;
   }
 
   delete SoBase::PImpl::allbaseobj; SoBase::PImpl::allbaseobj = NULL;
-
-  delete SoBase::PImpl::name2obj; SoBase::PImpl::name2obj = NULL;
-  delete SoBase::PImpl::obj2name; SoBase::PImpl::obj2name = NULL;
 
   delete SoBase::PImpl::refwriteprefix; SoBase::PImpl::refwriteprefix = NULL;
 
@@ -655,17 +691,14 @@ SoBase::getClassTypeId(void)
 SbName
 SoBase::getName(void) const
 {
-  // If this assert fails, SoBase::initClass() has probably not been
-  // called, or you have objects on the stack that is destroyed after
-  // you have invoked SoDB::cleanup().
-  assert(SoBase::PImpl::obj2name);
-
-  //const char * value = NULL;
-  CC_MUTEX_LOCK(SoBase::PImpl::obj2name_mutex);
-  SbHash<const SoBase *, const char *>::const_iterator tmp = SoBase::PImpl::obj2name->find(this);
-  SbBool found = (tmp != SoBase::PImpl::obj2name->const_end());
-  CC_MUTEX_UNLOCK(SoBase::PImpl::obj2name_mutex);
-  return SbName(found ? tmp->obj : "");
+  const char * name = "";
+  {
+    const SoBaseNameLookupLock lock;
+    if (SoBase::PImpl::obj2name) {
+      SoBase::PImpl::obj2name->get(this, name);
+    }
+  }
+  return SbName(name);
 }
 
 /*!
@@ -683,6 +716,9 @@ SoBase::getName(void) const
 
   For the exact definitions of what constitutes legal and illegal
   characters for SoBase names, see the SbName functions listed below.
+
+  An empty name clears the registration. A rename updates both
+  directions of the registry together.
 
   \sa getName(), SbName::isBaseNameStartChar(), SbName::isBaseNameChar()
 */
@@ -705,13 +741,12 @@ SoBase::setName(const SbName & newname)
 #endif // debug
 
 
-  // remove old name first
-  SbName oldName = this->getName();
-  if (oldName != SbName::empty()) SoBase::removeName(this, oldName.getString());
-
   // semantics in the original SGI Inventor is to not build a separate
   // name list for unnamed SoBase instances
-  if (newname == SbName::empty()) { return; }
+  if (newname == SbName::empty()) {
+    SoBase::addName(this, "");
+    return;
+  }
 
   // check for bad characters
   const char * str = newname.getString();
@@ -739,7 +774,7 @@ SoBase::setName(const SbName & newname)
                               str, goodstring.getString());
 #endif // COIN_DEBUG
 
-    SoBase::addName(this, SbName(goodstring.getString()));
+    SoBase::addName(this, goodstring.getString());
   }
   else {
     SoBase::addName(this, newname.getString());
@@ -747,43 +782,104 @@ SoBase::setName(const SbName & newname)
 }
 
 /*!
-  Adds a name<->object mapping to the global dictionary.
+  Registers \a b under \a name in the global dictionary, replacing its
+  previous registration. An empty name clears the registration. The
+  dictionary keeps its own interned name, so the caller may discard the
+  input string on return. The dictionary does not own \a b.
  */
 void
 SoBase::addName(SoBase * const b, const char * const name)
 {
-  assert(name);
+  assert(b && name);
+  if (!b || !name) return;
+  const char * const key = SbName(name).getString();
+  const SoBaseNameRegistryLock lock(sobase_name_registry_mutex());
+  if (!SoBase::PImpl::obj2name || !SoBase::PImpl::name2obj) return;
+  if (!key[0]) {
+    SoBase::PImpl::removeRegisteredName(b);
+    return;
+  }
 
-  SbPList * l;
-  CC_MUTEX_LOCK(SoBase::PImpl::name2obj_mutex);
-  SbHash<const char*, SbPList*>::const_iterator tmp = SoBase::PImpl::name2obj->find(name);
-  if (tmp==SoBase::PImpl::name2obj->const_end()) {
-    // name not used before, create new list
-    l = new SbPList;
-    (*SoBase::PImpl::name2obj)[name] = l;
+  const char * oldname = NULL;
+  SoBase::PImpl::obj2name->get(b, oldname);
+  SbPList * list = NULL;
+  if (SoBase::PImpl::name2obj->get(key, list)) {
+    list->append(b);
   }
   else {
-    l = tmp->obj;
+    std::unique_ptr<SbPList> newlist(new SbPList);
+    newlist->append(b);
+    SoBase::PImpl::name2obj->put(key, newlist.get());
+    newlist.release();
   }
 
-  // append this to the list
-  l->append(b);
-  CC_MUTEX_UNLOCK(SoBase::PImpl::name2obj_mutex);
-
-  CC_MUTEX_LOCK(SoBase::PImpl::obj2name_mutex);
-  // set name of object. SbHash::put() will overwrite old name
-  (*SoBase::PImpl::obj2name)[b] = name;
-  CC_MUTEX_UNLOCK(SoBase::PImpl::obj2name_mutex);
+  try {
+    SoBase::PImpl::obj2name->put(b, key);
+  }
+  catch (...) {
+    SoBase::PImpl::removeName2Obj(b, key);
+    throw;
+  }
+  // Remove the previous occurrence after appending, even for the same name.
+  // Registering the same name again makes this instance the newest match.
+  if (oldname) SoBase::PImpl::removeName2Obj(b, oldname);
 }
 
+/*! \cond */
+void
+SoBase::PImpl::removeName2Obj(SoBase * base, const char * name)
+{
+  SbPList * list = NULL;
+  const SbBool found = SoBase::PImpl::name2obj->get(name, list);
+  assert(found);
+  if (!found) return;
+
+  const int index = list->find(base);
+  assert(index >= 0);
+  if (index < 0) return;
+  list->remove(index);
+  if (list->getLength() == 0) {
+    SoBase::PImpl::name2obj->erase(name);
+    delete list;
+  }
+}
+
+// Binary-compatibility wrapper for the former two-lock implementation.
+// Keep the registry invariant intact if an older Coin object calls it.
+void
+SoBase::PImpl::removeObj2Name(SoBase * const base, const char * const name)
+{
+  const char * const key = name ? cc_namemap_peek_string(name) : NULL;
+  const SoBaseNameRegistryLock lock(sobase_name_registry_mutex());
+  SoBase::PImpl::removeRegisteredName(base, key);
+}
+
+void
+SoBase::PImpl::removeRegisteredName(SoBase * base, const char * expected)
+{
+  if (!SoBase::PImpl::obj2name || !SoBase::PImpl::name2obj) return;
+  const char * name = NULL;
+  if (!SoBase::PImpl::obj2name->get(base, name) ||
+      (expected && expected != name)) return;
+  SoBase::PImpl::removeName2Obj(base, name);
+  SoBase::PImpl::obj2name->erase(base);
+}
+/*! \endcond */
+
 /*!
-  Removes a name<->object mapping from the global dictionary.
+  Removes the registration for \a base if it matches \a name.
+  An absent or different registration is left unchanged. The caller
+  only needs to keep the name string valid for the duration of this call.
 */
 void
 SoBase::removeName(SoBase * const base, const char * const name)
 {
-  SoBase::PImpl::removeObj2Name(base, name);
-  SoBase::PImpl::removeName2Obj(base, name);
+  assert(base && name);
+  if (!base || !name) return;
+  const char * const key = cc_namemap_peek_string(name);
+  if (!key) return;
+  const SoBaseNameRegistryLock lock(sobase_name_registry_mutex());
+  SoBase::PImpl::removeRegisteredName(base, key);
 }
 
 /*!
@@ -984,20 +1080,15 @@ SoBase::decrementCurrentWriteCounter(void)
 SoBase *
 SoBase::getNamedBase(const SbName & name, SoType type)
 {
-  CC_MUTEX_LOCK(SoBase::PImpl::name2obj_mutex);
-  SbHash<const char*, SbPList*>::const_iterator iter = 
-    SoBase::PImpl::name2obj->find((const char *)name);
-  if (iter!=SoBase::PImpl::name2obj->const_end()) {
-    SbPList * l = iter->obj;
-    if (l->getLength()) {
-      SoBase * b = (SoBase *)((*l)[l->getLength() - 1]);
-      if (b->isOfType(type)) {
-        CC_MUTEX_UNLOCK(SoBase::PImpl::name2obj_mutex);
-        return b;
-      }
+  const SoBaseNameLookupLock lock;
+  if (!SoBase::PImpl::name2obj) return NULL;
+  SbPList * list = NULL;
+  if (SoBase::PImpl::name2obj->get(name.getString(), list)) {
+    for (int i = list->getLength() - 1; i >= 0; --i) {
+      SoBase * b = static_cast<SoBase *>((*list)[i]);
+      if (b->isOfType(type)) return b;
     }
   }
-  CC_MUTEX_UNLOCK(SoBase::PImpl::name2obj_mutex);
   return NULL;
 }
 
@@ -1010,24 +1101,21 @@ SoBase::getNamedBase(const SbName & name, SoType type)
 int
 SoBase::getNamedBases(const SbName & name, SoBaseList & baselist, SoType type)
 {
-  CC_MUTEX_LOCK(SoBase::PImpl::name2obj_mutex);
+  const SoBaseNameLookupLock lock;
+  if (!SoBase::PImpl::name2obj) return 0;
 
   int matches = 0;
 
-  SbHash<const char*, SbPList*>::const_iterator iter = 
-    SoBase::PImpl::name2obj->find((const char *)name);
-  if (iter!=SoBase::PImpl::name2obj->const_end()) {
-    SbPList * l = iter->obj;
-    
-    for (int i=0; i < l->getLength(); i++) {
-      SoBase * b = (SoBase *)((*l)[i]);
+  SbPList * list = NULL;
+  if (SoBase::PImpl::name2obj->get(name.getString(), list)) {
+    for (int i = 0; i < list->getLength(); ++i) {
+      SoBase * b = static_cast<SoBase *>((*list)[i]);
       if (b->isOfType(type)) {
         baselist.append(b);
         matches++;
       }
     }
   }
-  CC_MUTEX_UNLOCK(SoBase::PImpl::name2obj_mutex);
 
   return matches;
 }
