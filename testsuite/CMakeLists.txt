@@ -22,6 +22,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND COIN_BUILD_SHARED_LIBS AND CMAKE_NM)
       -P ${CMAKE_CURRENT_SOURCE_DIR}/CheckLegacyExportedSymbols.cmake)
 endif()
 
+if(COIN_THREADSAFE)
+  find_package(Threads REQUIRED)
+  add_executable(CoinSoBaseRefCountThreadTest SoBaseRefCountThreadTest.cpp)
+  target_link_libraries(CoinSoBaseRefCountThreadTest Coin Threads::Threads)
+  add_test(NAME SoBaseRefCountThread COMMAND CoinSoBaseRefCountThreadTest)
+endif()
+
 if(COIN_BUILD_LEGACY_GL_RENDERER)
   find_package(Threads REQUIRED)
   add_executable(CoinTextureArrayBudgetTest
