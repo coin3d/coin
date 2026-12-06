@@ -1118,9 +1118,11 @@ SoBase::read(SoInput * in, SoBase *& base, SoType expectedtype)
   // from SbInput::read(SbName&,TRUE) _should_ also be FALSE.
   assert(name != "");
 
+  SbName refname;
+  SoBase * prevref = NULL;
   if (name == PImpl::USE_KEYWORD) result = SoBase::PImpl::readReference(in, base);
   else if (name == PImpl::NULL_KEYWORD) return TRUE;
-  else result = SoBase::PImpl::readBase(in, name, base);
+  else result = SoBase::PImpl::readBase(in, name, base, &refname, &prevref);
 
   // Check type correctness.
   if (result) {
@@ -1137,10 +1139,17 @@ SoBase::read(SoInput * in, SoBase *& base, SoType expectedtype)
     }
   }
 
-  // Make sure we don't leak memory.
-  if (!result && base && (name != PImpl::USE_KEYWORD)) {
-    base->ref();
-    base->unref();
+  // Make sure we don't leak memory or return a rejected pointer.
+  if (!result) {
+    if (base && (name != PImpl::USE_KEYWORD)) {
+      if (refname) {
+        if (prevref) in->addReference(refname, prevref, FALSE);
+        else in->removeReference(refname);
+      }
+      base->ref();
+      base->unref();
+    }
+    base = NULL;
   }
 
 #if COIN_DEBUG
