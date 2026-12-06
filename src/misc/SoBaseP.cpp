@@ -423,9 +423,12 @@ SoBase::PImpl::readBaseInstance(SoInput * in, const SbName & classname,
       SoField * basefield = globalfield->getFieldData()->getField(globalfield, 0);
       assert(basefield && "base (SoGlobalField) does not appear to have a field");
 
-      if (!f->isOfType(basefield->getClassTypeId())) {
+      if (f->getTypeId() != basefield->getTypeId()) {
         SoReadError::post(in, "Types of equally named global fields do not match: existing: %s, new: %s",
                           f->getTypeId().getName().getString(), basefield->getTypeId().getName().getString());
+        // The destructor removes the temporary container from the global
+        // list, so restore the entry removed above before discarding it.
+        SoGlobalField::addGlobalFieldContainer(globalfield);
         goto failed;
       }
 
