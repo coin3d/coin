@@ -890,6 +890,10 @@ SoDB::getHeaderString(const int i)
   SoDB::renameGlobalField(), with the second argument set to an empty
   string.
 
+  Newly created global fields are marked non-default
+  (SoField::isDefault() returns \c FALSE), matching Open Inventor,
+  because global fields do not have a class-level default value.
+
   \sa getGlobalField(), renameGlobalField()
  */
 SoField *
