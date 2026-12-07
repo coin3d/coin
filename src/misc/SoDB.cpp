@@ -884,6 +884,7 @@ SoDB::getHeaderString(const int i)
   subsequent accesses to getGlobalField() by \a name. If a global
   field by the name and type already exists, returns a pointer to it.
   If a global field with the same name but a different type exists,
+  or if \a type is invalid, abstract, or not derived from SoField,
   returns \c NULL.
 
   A global field can be deallocated by calling
@@ -903,18 +904,20 @@ SoDB::createGlobalField(const SbName & name, SoType type)
     else return NULL;
   }
 
+  if (type.isBad() || !type.canCreateInstance() ||
+      !type.isDerivedFrom(SoField::getClassTypeId())) {
 #if COIN_DEBUG
-  if (!type.canCreateInstance()) {
     SoDebugError::postWarning("SoDB::createGlobalField",
                               "Can't create instance of field type \"%s\".",
-                              type.getName().getString());
+                              type.isBad() ? "<badType>" : type.getName().getString());
+#endif // COIN_DEBUG
     return NULL;
   }
-#endif // COIN_DEBUG
 
   // (Deallocation of the field happens in the SoGlobalField
   // destructor.)
-  SoField * newfield = (SoField *)type.createInstance();
+  SoField * newfield = static_cast<SoField *>(type.createInstance());
+  if (!newfield) return NULL;
   (void) new SoGlobalField(name, newfield);
   return newfield;
 }
