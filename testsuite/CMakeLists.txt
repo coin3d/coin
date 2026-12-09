@@ -1,3 +1,18 @@
+# Private Coin symbols (SoInput_Reader, cc_zlibglue_available, cc_bzglue_available)
+# are not exported from the Windows DLL.
+if(NOT (WIN32 AND COIN_BUILD_SHARED_LIBS))
+  add_executable(CoinSoInputCompressedOwnershipTest SoInputCompressedOwnershipTest.cpp)
+  target_compile_definitions(CoinSoInputCompressedOwnershipTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
+  target_include_directories(CoinSoInputCompressedOwnershipTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  target_link_libraries(CoinSoInputCompressedOwnershipTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+  add_test(NAME SoInputCompressedOwnership
+    COMMAND CoinSoInputCompressedOwnershipTest ${CMAKE_CURRENT_SOURCE_DIR}/io)
+  set_tests_properties(SoInputCompressedOwnership PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 # This regression test exercises limit handling without an OpenGL display.
 add_executable(CoinPbufferLimitsTest PbufferLimitsTest.cpp)
 target_include_directories(CoinPbufferLimitsTest PRIVATE ${PROJECT_SOURCE_DIR}/src)

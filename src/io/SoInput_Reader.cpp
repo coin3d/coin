@@ -91,6 +91,29 @@ SoInput_Reader::getFilePointer(void)
   return NULL;
 }
 
+// Bzip2 releases its decompressor without closing the FILE. Keep the
+// existing reader layout and constructor for binary compatibility.
+namespace {
+class SoInput_OwnedBZ2FileReader : public SoInput_BZ2FileReader {
+public:
+  SoInput_OwnedBZ2FileReader(const char * filename, void * bzfile, FILE * file)
+    : SoInput_BZ2FileReader(filename, bzfile), file(file) { }
+
+  ~SoInput_OwnedBZ2FileReader() override
+  {
+    if (this->bzfp) {
+      int bzerror = BZ_OK;
+      cc_bzglue_BZ2_bzReadClose(&bzerror, this->bzfp);
+      this->bzfp = NULL;
+    }
+    fclose(this->file);
+  }
+
+private:
+  FILE * file;
+};
+}
+
 // creates the correct reader based on the file type in fp (will
 // examine the file header). If fullname is empty, it's assumed that
 // file FILE pointer is passed from the user, and that we cannot
@@ -103,6 +126,7 @@ SoInput_Reader::createReader(FILE * fp, const SbString & fullname)
   }
   SoInput_Reader * reader = NULL;
   SbBool trycompression = FALSE;
+  const SbBool ownsfile = fullname.getLength() && fullname != "<stdin>";
 
 #ifdef HAVE_FSTAT
   // need to make sure stream is seekable to enable compression
@@ -137,9 +161,13 @@ SoInput_Reader::createReader(FILE * fp, const SbString & fullname)
         int bzerror = BZ_OK;
         void * bzfp = cc_bzglue_BZ2_bzReadOpen(&bzerror,  fp, 0, 0, NULL, 0);
         if ((bzerror == BZ_OK) && (bzfp != NULL)) {
-          reader = new SoInput_BZ2FileReader(fullname.getString(), bzfp);
+          reader = ownsfile
+            ? static_cast<SoInput_Reader *>(new SoInput_OwnedBZ2FileReader(
+                fullname.getString(), bzfp, fp))
+            : new SoInput_BZ2FileReader(fullname.getString(), bzfp);
         }
         else {
+          if (bzfp) cc_bzglue_BZ2_bzReadClose(&bzerror, bzfp);
           SoDebugError::postWarning("SoInput_Reader::createReader",
                                     "Unable to open bzip2 file.");
         }
@@ -154,32 +182,40 @@ SoInput_Reader::createReader(FILE * fp, const SbString & fullname)
                                   "zlib support is not available.");
       }
       else {
-        int fd = fileno(fp);
-        // need to use dup() if we didn't open the file since gzdclose
-        // will close it
-        if (fd >= 0 && fullname.getLength() && fullname != "<stdin>")
-          fd = dup(fd);
-        if (fd >= 0) {
-          void * gzfp = 0;
 #ifdef HAVE_GZDOPEN
-          gzfp = cc_zlibglue_gzdopen(fd, "rb");
-#else // gzdopen() after reading from the compressed file does not work on Mac OS X
-          if (fullname.getLength()) {
-            gzfp = cc_zlibglue_gzopen(fullname.getString(), "rb");
-          } else {
-            SoDebugError::postWarning("SoInput_Reader::createReader",
-                                      "Passing FILE* for gzipped files on "
-                                      "Mac OS X not allowed, unable to open.");
-          }
-#endif
+        // gzclose() closes its descriptor. Give it a duplicate so the FILE
+        // can be closed independently (or kept by the caller).
+        const int originalfd = fileno(fp);
+        const int gzipfd = originalfd >= 0 ? dup(originalfd) : -1;
+        if (gzipfd >= 0) {
+          void * gzfp = cc_zlibglue_gzdopen(gzipfd, "rb");
           if (gzfp) {
             reader = new SoInput_GZFileReader(fullname.getString(), gzfp);
+            if (ownsfile) fclose(fp);
+          }
+          else {
+            // gzdopen() leaves the descriptor open on failure.
+            close(gzipfd);
           }
         }
         else {
           SoDebugError::postWarning("SoInput_Reader::createReader",
-                                    "Unable to create file descriptor from stream.");
+                                    "Unable to duplicate file descriptor for gzip.");
         }
+#else // gzdopen() after reading from the compressed file does not work on Mac OS X
+        if (ownsfile) {
+          void * gzfp = cc_zlibglue_gzopen(fullname.getString(), "rb");
+          if (gzfp) {
+            reader = new SoInput_GZFileReader(fullname.getString(), gzfp);
+            fclose(fp);
+          }
+        }
+        else {
+          SoDebugError::postWarning("SoInput_Reader::createReader",
+                                    "Passing FILE* for gzipped files on "
+                                    "Mac OS X not allowed, unable to open.");
+        }
+#endif
       }
     }
   }
