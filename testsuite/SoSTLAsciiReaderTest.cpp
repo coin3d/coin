@@ -24,8 +24,8 @@ write_bytes(const char * path, const void * data, size_t size)
 {
   FILE * fp = std::fopen(path, "wb");
   if (!fp) return false;
-  const bool ok = (std::fwrite(data, 1, size, fp) == size) && (std::fclose(fp) == 0);
-  return ok;
+  const bool ok = std::fwrite(data, 1, size, fp) == size;
+  return std::fclose(fp) == 0 && ok;
 }
 
 static void
