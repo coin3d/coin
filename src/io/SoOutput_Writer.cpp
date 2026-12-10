@@ -126,10 +126,17 @@ SoOutput_FileWriter::SoOutput_FileWriter(FILE * fptr, const SbBool shouldclosear
 
 SoOutput_FileWriter::~SoOutput_FileWriter()
 {
-  if (this->shouldclose) {
-    assert(this->fp);
-    fclose(this->fp);
-  }
+  if (this->shouldclose) this->finish();
+}
+
+SbBool
+SoOutput_FileWriter::finish(void)
+{
+  if (!this->fp) return FALSE;
+  const SbBool ok = !ferror(this->fp) && fflush(this->fp) == 0;
+  const int closed = this->shouldclose ? fclose(this->fp) : 0;
+  this->fp = NULL;
+  return ok && closed == 0;
 }
 
 
@@ -230,8 +237,8 @@ SoOutput_GZFileWriter::SoOutput_GZFileWriter(FILE * fp, const SbBool shouldclose
 {
   this->gzfp = NULL;
 
-  int fd = fileno(fp);
-  if (fd >= 0 && !shouldclose) fd = dup(fd);
+  const int originalfd = fileno(fp);
+  const int fd = (originalfd >= 0 && fflush(fp) == 0) ? dup(originalfd) : -1;
 
   if (fd >= 0) {
     SbString mode = "wb";
@@ -240,6 +247,7 @@ SoOutput_GZFileWriter::SoOutput_GZFileWriter(FILE * fp, const SbBool shouldclose
 
     this->gzfp = cc_zlibglue_gzdopen(fd, mode.getString());
     if (!this->gzfp) {
+      close(fd);
       SoDebugError::postWarning("SoOutput_GZFileWriter::SoOutput_GZFileWriter", 
                                 "Unable to open file for writing.");    
     }
@@ -249,13 +257,21 @@ SoOutput_GZFileWriter::SoOutput_GZFileWriter(FILE * fp, const SbBool shouldclose
                               "Unable to create file descriptor from stream.");
     
   }
+  if (shouldclose) fclose(fp);
 }
 
 SoOutput_GZFileWriter::~SoOutput_GZFileWriter()
 {
-  if (this->gzfp) {
-    cc_zlibglue_gzclose(this->gzfp);
-  }
+  if (this->gzfp) this->finish();
+}
+
+SbBool
+SoOutput_GZFileWriter::finish(void)
+{
+  if (!this->gzfp) return FALSE;
+  const int result = cc_zlibglue_gzclose(this->gzfp);
+  this->gzfp = NULL;
+  return result == 0;
 }
 
 
@@ -290,9 +306,10 @@ SoOutput_GZFileWriter::bytesInBuf(void)
 // bzip2 writer
 //
 
-SoOutput_BZ2FileWriter::SoOutput_BZ2FileWriter(FILE * fparg, const SbBool shouldclose, const float level)
+SoOutput_BZ2FileWriter::SoOutput_BZ2FileWriter(FILE * fparg, const SbBool shouldclosearg, const float level)
 {
-  this->fp = shouldclose ? fparg : NULL;
+  this->fp = fparg;
+  this->shouldclose = shouldclosearg;
   this->writecounter = 0;
 
   int bzerror = BZ_OK;
@@ -302,24 +319,39 @@ SoOutput_BZ2FileWriter::SoOutput_BZ2FileWriter(FILE * fparg, const SbBool should
   if (this->bzfp && (bzerror != BZ_OK)) {
     SoDebugError::postWarning("SoOutput_BZ2FileWriter::SoOutput_BZF2ileWriter", 
                               "Unable to open file for writing.");    
-    cc_bzglue_BZ2_bzWriteClose(&bzerror, this->bzfp, 0, NULL, NULL);
+    cc_bzglue_BZ2_bzWriteClose(&bzerror, this->bzfp, 1, NULL, NULL);
     this->bzfp = NULL;
   }
 }
 
 SoOutput_BZ2FileWriter::~SoOutput_BZ2FileWriter()
 {
+  if (this->bzfp || this->fp) this->finish();
+}
+
+SbBool
+SoOutput_BZ2FileWriter::finish(void)
+{
+  SbBool ok = FALSE;
   if (this->bzfp) {
     int bzerror = BZ_OK;
     cc_bzglue_BZ2_bzWriteClose(&bzerror, this->bzfp, 0, NULL, NULL);
-    if (bzerror != BZ_OK) {
-      SoDebugError::postWarning("SoOutput_BZ2FileWriter::~SoOutput_BZ2FileWriter", 
-                                "Error when closing bzip2 file.");    
-      
+    ok = bzerror == BZ_OK;
+    if (!ok) {
+      // libbzip2 checks ferror even when abandoning a write. Clear it
+      // to release the compressor and keep reporting failure to Coin.
+      if (this->fp) clearerr(this->fp);
+      cc_bzglue_BZ2_bzWriteClose(&bzerror, this->bzfp, 1, NULL, NULL);
     }
+    this->bzfp = NULL;
   }
-  if (this->fp) fclose(fp);
+  if (this->fp) {
+    if (this->shouldclose && fclose(this->fp) != 0) ok = FALSE;
+    this->fp = NULL;
+  }
+  return ok;
 }
+
 
 
 SoOutput_Writer::WriterType
@@ -338,11 +370,8 @@ SoOutput_BZ2FileWriter::write(const char * buf, size_t numbytes, const SbBool CO
     cc_bzglue_BZ2_bzWrite(&bzerror, this->bzfp, (void*) buf, (int)numbytes);
     
     if (bzerror != BZ_OK) {
-      assert(bzerror == BZ_IO_ERROR);
       SoDebugError::postWarning("SoOutput_BZ2FileWriter::write", 
                                 "I/O error while writing.");    
-      cc_bzglue_BZ2_bzWriteClose(&bzerror, this->bzfp, 0, NULL, NULL);
-      this->bzfp = NULL;
       return 0;
     }
     this->writecounter += numbytes;

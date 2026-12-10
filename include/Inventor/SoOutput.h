@@ -62,6 +62,8 @@ public:
   virtual FILE * getFilePointer(void) const;
   virtual SbBool openFile(const char * const fileName);
   virtual void closeFile(void);
+  SbBool finish(void);
+  SbBool hasWriteError(void) const;
 
   SbBool setCompression(const SbName & compmethod,
                         const float level = 0.5f);
