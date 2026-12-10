@@ -83,6 +83,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #ifdef HAVE_WINDOWS_H
 #include <windows.h>
@@ -328,14 +329,19 @@ public:
   }
   FILE * openAtomicTemp(const char * fileName) {
 #ifdef _WIN32
-    const DWORD attrs = GetFileAttributesA(fileName);
+    const DWORD capacity = GetFullPathNameA(fileName, 0, NULL, NULL);
+    if (capacity == 0) return NULL;
+    std::vector<char> fullpath(capacity);
+    char * basename = NULL;
+    const DWORD length = GetFullPathNameA(fileName, capacity, fullpath.data(), &basename);
+    if (length == 0 || length >= capacity || !basename || !*basename) return NULL;
+    const std::string target(fullpath.data(), length);
+    const std::string dir(fullpath.data(), static_cast<size_t>(basename - fullpath.data()));
+    const DWORD attrs = GetFileAttributesA(target.c_str());
     if (attrs != INVALID_FILE_ATTRIBUTES &&
         ((attrs & FILE_ATTRIBUTE_DIRECTORY) || (attrs & FILE_ATTRIBUTE_REPARSE_POINT))) {
       return NULL;
     }
-    std::string path(fileName);
-    const size_t sep = path.find_last_of("\\/");
-    const std::string dir = (sep == std::string::npos) ? "." : path.substr(0, sep);
     char tmpname[MAX_PATH];
     if (GetTempFileNameA(dir.c_str(), "cn", 0, tmpname) == 0) return NULL;
     FILE * fp = std::fopen(tmpname, "wb");
@@ -343,21 +349,30 @@ public:
       std::remove(tmpname);
       return NULL;
     }
-    this->atomicTargetPath = fileName;
+    this->atomicTargetPath = target.c_str();
     this->atomicTempPath = tmpname;
     return fp;
 #else
-    struct stat st;
-    bool existed = false;
-    if (lstat(fileName, &st) == 0) {
-      if (!S_ISREG(st.st_mode)) return NULL;
-      existed = true;
-    }
-    std::string path(fileName);
+    const std::string path(fileName);
     const size_t sep = path.find_last_of('/');
     const std::string dir = (sep == std::string::npos) ? "." : (sep == 0 ? "/" : path.substr(0, sep));
     const std::string base = (sep == std::string::npos) ? path : path.substr(sep + 1);
-    std::string tmpl = dir + "/." + base + ".coin-tmp-XXXXXX";
+    if (base.empty()) return NULL;
+
+    // Resolve the directory while opening so finish and rollback still use it
+    // if the application changes its working directory in the meantime.
+    char * resolved = realpath(dir.c_str(), NULL);
+    if (!resolved) return NULL;
+    std::string parent(resolved);
+    std::free(resolved);
+    if (parent.back() != '/') parent += '/';
+    const std::string target = parent + base;
+    struct stat st;
+    const bool existed = lstat(target.c_str(), &st) == 0;
+    if (existed && !S_ISREG(st.st_mode)) return NULL;
+
+    // The destination can already occupy NAME_MAX bytes.
+    std::string tmpl = parent + ".coin-tmp-XXXXXX";
     const int fd = mkstemp(&tmpl[0]);
     if (fd < 0) return NULL;
     if (existed) {
@@ -369,7 +384,7 @@ public:
       unlink(tmpl.c_str());
       return NULL;
     }
-    this->atomicTargetPath = fileName;
+    this->atomicTargetPath = target.c_str();
     this->atomicTempPath = tmpl.c_str();
     return fp;
 #endif

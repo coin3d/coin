@@ -4,8 +4,15 @@
 #include <Inventor/nodes/SoNode.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
+
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #define CHECK(condition) do {                                            \
   if (!(condition)) {                                                    \
@@ -25,8 +32,83 @@ read_all(const char * path, std::string & out)
   while ((n = std::fread(buf, 1, sizeof(buf), fp)) > 0) {
     out.append(buf, n);
   }
-  return std::fclose(fp) == 0;
+  const bool ok = std::ferror(fp) == 0;
+  return std::fclose(fp) == 0 && ok;
 }
+
+#ifndef _WIN32
+class WorkingDirectory {
+public:
+  WorkingDirectory() : directory(open(".", O_RDONLY)) { }
+  ~WorkingDirectory() {
+    if (this->directory >= 0) {
+      fchdir(this->directory);
+      close(this->directory);
+    }
+  }
+  bool restore() const {
+    return this->directory >= 0 && fchdir(this->directory) == 0;
+  }
+
+private:
+  int directory;
+};
+
+static bool
+check_path_handling()
+{
+  WorkingDirectory start;
+  CHECK(start.restore());
+  char directory[] = "coin_atomic_paths_XXXXXX";
+  CHECK(mkdtemp(directory));
+  CHECK(chdir(directory) == 0);
+  CHECK(mkdir("other", 0700) == 0);
+
+  {
+    SoOutput out;
+    out.setAtomicWrite(TRUE);
+    CHECK(out.openFile("scene.iv"));
+    out.write("Cube {}\n");
+    CHECK(chdir("other") == 0);
+    CHECK(out.finish());
+    CHECK(access("scene.iv", F_OK) != 0);
+    CHECK(chdir("..") == 0);
+  }
+  std::string scene;
+  CHECK(read_all("scene.iv", scene));
+  CHECK(scene.find("Cube {}") != std::string::npos);
+
+  {
+    SoOutput out;
+    out.setAtomicWrite(TRUE);
+    CHECK(out.openFile("scene.iv"));
+    out.write("Sphere {}\n");
+    CHECK(chdir("other") == 0);
+  }
+  CHECK(chdir("..") == 0);
+  std::string after_abort;
+  CHECK(read_all("scene.iv", after_abort) && after_abort == scene);
+  CHECK(std::remove("scene.iv") == 0);
+  CHECK(rmdir("other") == 0);
+
+  const long name_max = pathconf(".", _PC_NAME_MAX);
+  if (name_max > 0) {
+    const std::string basename(static_cast<size_t>(name_max), 'a');
+    SoOutput out;
+    out.setAtomicWrite(TRUE);
+    CHECK(out.openFile(basename.c_str()));
+    out.write("Cube {}\n");
+    CHECK(out.finish());
+    CHECK(read_all(basename.c_str(), scene));
+    CHECK(scene.find("Cube {}") != std::string::npos);
+    CHECK(std::remove(basename.c_str()) == 0);
+  }
+
+  CHECK(start.restore());
+  CHECK(rmdir(directory) == 0); // A stale temporary file would prevent removal.
+  return true;
+}
+#endif
 
 static bool
 run_tests()
@@ -109,7 +191,10 @@ int
 main(void)
 {
   SoDB::init();
-  const bool ok = run_tests();
+  bool ok = run_tests();
+#ifndef _WIN32
+  ok = check_path_handling() && ok;
+#endif
   SoDB::finish();
   return ok ? 0 : 1;
 }
