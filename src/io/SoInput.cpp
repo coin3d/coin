@@ -147,6 +147,7 @@
 SbStringList * SoInput::dirsearchlist = NULL;
 
 static SbStorage * soinput_tls = NULL;
+static size_t soinput_generation = 0;
 
 struct soinput_tls_data {
   SbStringList * searchlist;
@@ -219,6 +220,7 @@ SoInput::constructorsCommon(void)
   if (!SoDB::isInitialized()) { SoDB::init(); }
 
   PRIVATE(this) = new SoInputP(this);
+  PRIVATE(this)->librarygeneration = soinput_generation;
 
   /* It is not possible to "pass" C library data from the application
      to a MSWin .DLL, so this is necessary to get hold of the stderr
@@ -239,33 +241,21 @@ SoInput::constructorsCommon(void)
 
 /*!
   Destructor. Runs SoInput::closeFile() to close any open files.
+  An input can be destroyed after SoDB::finish(). Create a new input
+  after initializing Coin again.
 */
 SoInput::~SoInput(void)
 {
   this->closeFile();
 
-  // FIXME: this causes a crash if SoDB::cleanup() was already called,
-  // as the atexit-function destructed soinput_tls. This can
-  // e.g. happen for the following, common main() structure:
-  //
-  // int main(void) {
-  //   SoDB::init();
-  //   [...]
-  //   SoInput in;
-  //   [...]
-  //   SoDB::cleanup();
-  //   return 0;
-  // }
-  //
-  // 20041022 mortene.
-  soinput_tls_data * data = (soinput_tls_data *)soinput_tls->get();
-
-  data->instancecount--;
-  if (data->instancecount == 0) {
-    for (int i = 0; i < data->searchlist->getLength(); i++) {
-      delete (*data->searchlist)[i];
+  if (soinput_tls && PRIVATE(this)->librarygeneration == soinput_generation) {
+    soinput_tls_data * data = (soinput_tls_data *)soinput_tls->get();
+    if (--data->instancecount == 0) {
+      for (int i = 0; i < data->searchlist->getLength(); i++) {
+        delete (*data->searchlist)[i];
+      }
+      data->searchlist->truncate(0);
     }
-    data->searchlist->truncate(0);
   }
 
   delete PRIVATE(this);
@@ -593,7 +583,8 @@ SoInput::closeFile(void)
 {
   // Remove all entries, including the default <stdin>.
   while (this->filestack.getLength() > 0) {
-    if (!this->fromBuffer() && !this->getTopOfStack()->isStdin()) {
+    if (soinput_tls && PRIVATE(this)->librarygeneration == soinput_generation &&
+        !this->fromBuffer() && !this->getTopOfStack()->isStdin()) {
       SbString s = SoInput::getPathname(this->getTopOfStack()->ivFilename());
       if (s.getLength()) SoInput::removeDirectory(s.getString());
     }
@@ -1870,6 +1861,7 @@ SoInput::init(void)
   SoInput::dirsearchlist = new SbStringList;
   SoInput::addDirectoryFirst(".");
 
+  ++soinput_generation;
   soinput_tls = new SbStorage(sizeof(soinput_tls_data),
                               soinput_construct_tls_data,
                               soinput_destruct_tls_data);
