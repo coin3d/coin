@@ -841,3 +841,7 @@ add_test(NAME SoFieldContainerSetPartial COMMAND CoinIOWaveContractsTest set)
 add_test(NAME SoInputAfterCleanup COMMAND CoinIOWaveContractsTest cleanup)
 add_test(NAME SoOutputWriteStatus COMMAND CoinIOWaveContractsTest output)
 add_test(NAME SoSTLWriteStatus COMMAND CoinIOWaveContractsTest stl)
+
+add_executable(CoinOutputAtomicWriteTest SoOutputAtomicWriteTest.cpp)
+target_link_libraries(CoinOutputAtomicWriteTest Coin)
+add_test(NAME SoOutputAtomicWrite COMMAND CoinOutputAtomicWriteTest)
