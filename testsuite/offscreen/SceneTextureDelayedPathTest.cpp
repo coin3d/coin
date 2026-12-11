@@ -4,10 +4,13 @@
 // annotation's delayed path used to be queued on the outer action and was
 // lost. The pbuffer path (delayed transparency types) was always correct.
 
+#include <Inventor/C/glue/gl.h>
 #include <Inventor/SoDB.h>
 #include <Inventor/SoInput.h>
 #include <Inventor/SoOffscreenRenderer.h>
 #include <Inventor/actions/SoGLRenderAction.h>
+#include <Inventor/elements/SoGLCacheContextElement.h>
+#include <Inventor/nodes/SoCallback.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <cstdio>
 #include <cstdlib>
@@ -141,7 +144,8 @@ SoSeparator * readScene(const char * text) {
   return root;
 }
 
-bool near(int a, int b) { return a > b - 40 && a < b + 40; }
+// Not "near": windows.h defines that as a macro.
+bool closeTo(int a, int b) { return a > b - 40 && a < b + 40; }
 
 // Returns 0 on pass, 1 on failure, 77 if no GL context is available.
 const char * onlyType = nullptr;
@@ -163,8 +167,8 @@ int check(const char * label, const char * text, const Expect * expect, int n) {
     const unsigned char * px = renderer.getBuffer();
     for (int i = 0; i < n; ++i) {
       const unsigned char * p = px + (expect[i].y * size + expect[i].x) * 3;
-      if (!near(p[0], expect[i].r) || !near(p[1], expect[i].g) ||
-          !near(p[2], expect[i].b)) {
+      if (!closeTo(p[0], expect[i].r) || !closeTo(p[1], expect[i].g) ||
+          !closeTo(p[2], expect[i].b)) {
         std::fprintf(stderr,
                      "scenetexture_delayed_path FAIL %s %s: %s at (%d,%d) is "
                      "%d %d %d, expected %d %d %d\n",
@@ -178,6 +182,31 @@ int check(const char * label, const char * text, const Expect * expect, int n) {
   return result;
 }
 
+// SoSceneTexture2 needs framebuffer objects to render its scene for the
+// non-delayed transparency types. OpenGL 1.1 drivers, such as the Windows
+// software driver on GPU-less CI machines, have none.
+bool haveFramebufferObjects = false;
+
+void probeGL(void *, SoAction * action) {
+  if (!action->isOfType(SoGLRenderAction::getClassTypeId())) return;
+  const cc_glglue * glue =
+    cc_glglue_instance(SoGLCacheContextElement::get(action->getState()));
+  haveFramebufferObjects = cc_glglue_has_framebuffer_objects(glue) != FALSE;
+}
+
+// Returns false if no GL context is available.
+bool probe() {
+  SoSeparator * root = new SoSeparator;
+  root->ref();
+  SoCallback * cb = new SoCallback;
+  cb->setCallback(probeGL);
+  root->addChild(cb);
+  SoOffscreenRenderer renderer{SbViewportRegion(size, size)};
+  const bool ok = renderer.render(root) != FALSE;
+  root->unref();
+  return ok;
+}
+
 } // namespace
 
 // Optional arguments: a case name (plain, texture-first, nested,
@@ -186,6 +215,14 @@ int main(int argc, char ** argv) {
   const char * onlyCase = argc > 1 ? argv[1] : nullptr;
   onlyType = argc > 2 ? argv[2] : nullptr;
   SoDB::init();
+  if (!probe()) {
+    std::fprintf(stderr, "scenetexture_delayed_path: GL context unavailable\n");
+    return 77;
+  }
+  if (!haveFramebufferObjects) {
+    std::fprintf(stderr, "scenetexture_delayed_path: no framebuffer objects\n");
+    return 77;
+  }
   int result = 0;
   for (const auto & c : {
          std::make_tuple("plain", plainScene, plainExpect, 4),
