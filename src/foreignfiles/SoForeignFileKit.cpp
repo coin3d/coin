@@ -207,31 +207,28 @@ static SoForeignFileKit *create_foreignfilekit(const char *filename, SbBool exha
     extptr++;
     SbName ext(SbString(extptr).lower());
     SoType handler = SoType::badType();
-    if (SoForeignFileKitP::fileexts->get(ext.getString(), handler)) {
-      SoForeignFileKit * foreignfile = (SoForeignFileKit *)handler.createInstance();
-      foreignfile->ref();
-      if (foreignfile->canReadFile(filename)) {
-        return foreignfile;
-      }
-      else {
-        foreignfile->unref();
-      }
-    }
-    else {
-      // We try to synthesize a classname from the extension (e.g. SoFBXFileKit),
-      // and load it using the SoType autoloader feature.
+    SbBool registered = SoForeignFileKitP::fileexts->get(ext.getString(), handler);
+    if (!registered) {
+      // Loading a type may register an extension as a side effect. Retry the
+      // registry lookup once per candidate, even if the type was already loaded.
       SbString filekitname;
       filekitname.sprintf("So%sFileKit", SbString(ext.getString()).upper().getString());
-      SoType filekittype = SoType::fromName(SbName(filekitname));
-      if (!filekittype.isBad()) return create_foreignfilekit(filename, exhaust);
-
-      // FIXME: Some filekits supports more than one file format/extension (e.g. FBX).
-      // We need a way of mapping extensions to library, or a way of loading
-      // each external kit and testing for support.
-      // FIXME: Temporary hack: Load SoFBXFileKit
-      filekitname = "SoFBXFileKit";
-      filekittype = SoType::fromName(SbName(filekitname));
-      if (!filekittype.isBad()) return create_foreignfilekit(filename, exhaust);
+      SoType::fromName(SbName(filekitname));
+      registered = SoForeignFileKitP::fileexts->get(ext.getString(), handler);
+      if (!registered && filekitname != "SoFBXFileKit") {
+        // Some kits support several extensions. Give the FBX kit a chance
+        // to register this extension even if the derived type name missed.
+        SoType::fromName(SbName("SoFBXFileKit"));
+        registered = SoForeignFileKitP::fileexts->get(ext.getString(), handler);
+      }
+    }
+    if (registered) {
+      SoForeignFileKit * foreignfile = static_cast<SoForeignFileKit *>(handler.createInstance());
+      if (foreignfile) {
+        foreignfile->ref();
+        if (foreignfile->canReadFile(filename)) return foreignfile;
+        foreignfile->unref();
+      }
     }
   }
   if (exhaust) {

@@ -645,6 +645,9 @@ SoType::fromName(const SbName name)
         assert(0 && "how did this happen?");
       }
     }
+    else {
+      return SoType::badType();
+    }
   }
 
   assert(index >= 0 && index < SoType::typedatalist->getLength());
