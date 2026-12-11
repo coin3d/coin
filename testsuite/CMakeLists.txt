@@ -834,3 +834,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set_tests_properties(SoText2ExtendedRenderingBuiltinFont PROPERTIES
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
+
+add_executable(CoinSTLAsciiReaderTest SoSTLAsciiReaderTest.cpp)
+target_link_libraries(CoinSTLAsciiReaderTest Coin)
+add_test(NAME SoSTLAsciiReaderEmptyAndSequential COMMAND CoinSTLAsciiReaderTest)
