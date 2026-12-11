@@ -122,6 +122,7 @@
 #include "SbBasicP.h"
 #include "actions/SoActionP.h"
 #include "actions/SoSubActionP.h"
+#include "actions/SoGLRenderActionP.h"
 #include "glue/glp.h"
 #include "glue/simage_wrapper.h"
 #include "rendering/SoGL.h"
@@ -653,6 +654,9 @@ private:
 class SoGLRenderActionP {
 public:
   SoGLRenderActionP(void) : action(NULL) { }
+
+  static int getNumDelayedPaths(const SoGLRenderAction * action);
+  static void renderDelayedPathsFrom(SoGLRenderAction * action, int first);
 
   SoGLRenderAction * action;
   SbViewportRegion viewport;
@@ -1677,6 +1681,57 @@ void
 SoGLRenderActionP::addTransPath(SoPath * path)
 {
   this->transpobjpaths.append(path);
+}
+
+// See actions/SoGLRenderActionP.h.
+int
+SoGLRenderActionP::getNumDelayedPaths(const SoGLRenderAction * action)
+{
+  return PRIVATE(action)->delayedpaths.getLength();
+}
+
+// Render, then remove, the delayed paths queued since index  first.
+// They were queued during a nested node traversal, so they are rooted at
+// that subgraph. Each is traversed from the current state, as the
+// subgraph itself was.
+void
+SoGLRenderActionP::renderDelayedPathsFrom(SoGLRenderAction * action, int first)
+{
+  SoGLRenderActionP * thisp = &PRIVATE(action).get();
+  const int num = thisp->delayedpaths.getLength();
+  if (first < 0 || first >= num) return;
+
+  SoPathList paths(num - first);
+  for (int i = first; i < num; i++) paths.append(thisp->delayedpaths[i]);
+  thisp->delayedpaths.truncate(first);
+
+  SoState * state = action->getState();
+  const SbBool storeddelayed = thisp->delayedpathrender;
+  thisp->delayedpathrender = TRUE;
+  try {
+    for (int i = 0; i < paths.getLength() && !action->hasTerminated(); i++) {
+      state->push();
+      action->switchToPathTraversal(paths[i]);
+      state->pop();
+    }
+  }
+  catch (...) {
+    thisp->delayedpathrender = storeddelayed;
+    throw;
+  }
+  thisp->delayedpathrender = storeddelayed;
+}
+
+int
+SoGLRenderActionP_getNumDelayedPaths(const SoGLRenderAction * action)
+{
+  return SoGLRenderActionP::getNumDelayedPaths(action);
+}
+
+void
+SoGLRenderActionP_renderDelayedPathsFrom(SoGLRenderAction * action, int first)
+{
+  SoGLRenderActionP::renderDelayedPathsFrom(action, first);
 }
 
 // Documented in superclass. Overridden to reinitialize GL state on

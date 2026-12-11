@@ -26,6 +26,7 @@ set(COIN_ACTIONS_INTERNAL_FILES
 	SoActionP.h
 	SoActionP.cpp
 	SoSubActionP.h
+	SoGLRenderActionP.h
 )
 
 # build library

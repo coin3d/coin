@@ -316,6 +316,7 @@
 #endif // COIN_THREADSAFE
 
 #include "nodes/SoSubNodeP.h"
+#include "actions/SoGLRenderActionP.h"
 #include "elements/SoTextureScalePolicyElement.h"
 
 
@@ -892,7 +893,12 @@ SoSceneTexture2P::updateFrameBuffer(SoState * state, const float COIN_UNUSED_ARG
   void * old_userdata;
   glaction->getAbortCallback(old_func, old_userdata);
   glaction->setAbortCallback(NULL, NULL);
+  const int firstdelayed = SoGLRenderActionP_getNumDelayedPaths(glaction);
   glaction->switchToNodeTraversal(scene);
+  // Paths delayed by the scene (e.g. SoAnnotation) are rooted at it, so
+  // render them now, into the framebuffer, instead of leaving them for
+  // the outer action's delayed pass.
+  SoGLRenderActionP_renderDelayedPathsFrom(glaction, firstdelayed);
   glaction->setAbortCallback(old_func, old_userdata);
 
   // make sure rendering has completed before switching back to the previous context
