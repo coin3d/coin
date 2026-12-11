@@ -483,6 +483,13 @@ if(UNIX)
   add_test(NAME CoinIOStdFdsFailure COMMAND CoinIOStdFdsFailureTest)
   set_tests_properties(CoinIOStdFdsFailure PROPERTIES SKIP_RETURN_CODE 77)
 
+  add_executable(CoinSoInputReadErrorTest CoinSoInputReadErrorTest.cpp)
+  target_link_libraries(CoinSoInputReadErrorTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+  target_include_directories(CoinSoInputReadErrorTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  add_test(NAME CoinSoInputReadError COMMAND CoinSoInputReadErrorTest)
+
   add_executable(CoinVectorOutputStreamTest CoinVectorOutputStreamTest.cpp)
   target_link_libraries(CoinVectorOutputStreamTest Coin ${COIN_TARGET_LINK_LIBRARIES})
   target_include_directories(CoinVectorOutputStreamTest PRIVATE
@@ -834,3 +841,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set_tests_properties(SoText2ExtendedRenderingBuiltinFont PROPERTIES
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
+
+add_executable(CoinReadAllSTLTruncationTest SoReadAllSTLTruncationTest.cpp)
+target_link_libraries(CoinReadAllSTLTruncationTest PRIVATE Coin)
+if(HAVE_NODEKITS)
+  target_compile_definitions(CoinReadAllSTLTruncationTest PRIVATE COIN_TEST_HAVE_NODEKITS)
+  add_test(NAME SoSTLFileKitTruncation
+    COMMAND CoinReadAllSTLTruncationTest stl "${CMAKE_CURRENT_BINARY_DIR}")
+endif()
+add_test(NAME SoDBReadAllCompressedError
+  COMMAND CoinReadAllSTLTruncationTest readall)
+set_tests_properties(SoDBReadAllCompressedError PROPERTIES SKIP_RETURN_CODE 77)

@@ -115,6 +115,7 @@
 #include "misc/CoinStaticObjectInDLL.h"
 #include "misc/systemsanity.icc"
 #include "misc/SoDBP.h"
+#include "io/SoInput_FileInfo.h"
 #include "misc/SbHash.h"
 #include "misc/SoConfigSettings.h"
 #include "rendering/SoVBO.h"
@@ -140,6 +141,9 @@
 #include <Inventor/annex/Profiler/SoProfiler.h>
 #include <Inventor/annex/Profiler/elements/SoProfilerElement.h>
 #include "profiler/SoProfilerP.h"
+
+#include <utility>
+#include <vector>
 
 // *************************************************************************
 
@@ -678,7 +682,8 @@ SoDB::read(SoInput * in, SoNode *& rootnode)
   // memory resources it was using.)
   \endcode
 
-  Returns \c NULL on any error.
+  Returns \c NULL on any error. Use SoInput::hasReadError() to check
+  for an underlying read failure.
 
   Tip: a common operation to do after importing a scene graph is to
   pick out the memory pointers to one or more of the imported nodes
@@ -1236,7 +1241,8 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
   assert(grouptype.canCreateInstance());
   assert(grouptype.isDerivedFrom(SoGroup::getClassTypeId()));
 
-  SbBool valid = in->isValidFile();
+  const SbBool valid = in->isValidFile();
+  if (in->hasReadError()) return NULL;
 
 #ifdef HAVE_NODEKITS
   if (!valid &&
@@ -1274,12 +1280,30 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
   const int stackdepth = in->filestack.getLength();
 #endif // COIN_DEBUG
 
+  // Save the DEF tables for the existing frames. Parsing may move to a
+  // parent frame if it reaches a clean EOF before it encounters the error.
+  std::vector<std::pair<SoInput_FileInfo *, SbHash<const char *, SoBase *>>> savedrefs;
+  savedrefs.reserve(in->filestack.getLength());
+  for (int i = 0; i < in->filestack.getLength(); ++i) {
+    SoInput_FileInfo * frame = in->filestack[i];
+    savedrefs.emplace_back(frame, frame->getReferences());
+  }
+
   SoGroup * root = (SoGroup *)grouptype.createInstance();
+  const auto abortRead = [&]() {
+    for (const auto & saved : savedrefs) {
+      if (in->filestack.find(saved.first) >= 0) {
+        saved.first->restoreReferences(saved.second);
+      }
+    }
+    root->ref();
+    root->unref();
+  };
+
   SoNode * topnode;
   do {
     if (!SoDB::read(in, topnode)) {
-      root->ref();
-      root->unref();
+      abortRead();
       return NULL;
     }
     if (topnode) { root->addChild(topnode); }
@@ -1306,7 +1330,7 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
 
       readallerrors_termination++;
     }
-    assert(in->eof());
+    assert(in->eof() || in->hasReadError());
 
     if (dummy == '\0' && !in->isBinary()) {
       SoReadError::post(in, "It appears that your iv-file ends with a null-character ('\\0') "
@@ -1318,6 +1342,12 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
                         "input to the setBuffer-method. To correct this, use strlen "
                         "instead of sizeof.");
     }
+  }
+
+  // Keep the failed stream on the stack so callers can inspect its status.
+  if (in->hasReadError()) {
+    abortRead();
+    return NULL;
   }
 
   // Make sure the current file (which is EOF) is popped off the stack.
