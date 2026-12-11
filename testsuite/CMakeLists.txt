@@ -834,3 +834,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set_tests_properties(SoText2ExtendedRenderingBuiltinFont PROPERTIES
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
+
+add_executable(CoinIOWaveContractsTest SoIOWaveContractsTest.cpp)
+target_link_libraries(CoinIOWaveContractsTest Coin)
+add_test(NAME SoFieldContainerSetPartial COMMAND CoinIOWaveContractsTest set)
+add_test(NAME SoInputAfterCleanup COMMAND CoinIOWaveContractsTest cleanup)
+add_test(NAME SoOutputWriteStatus COMMAND CoinIOWaveContractsTest output)
+add_test(NAME SoSTLWriteStatus COMMAND CoinIOWaveContractsTest stl)
+
+add_executable(CoinOutputAtomicWriteTest SoOutputAtomicWriteTest.cpp)
+target_link_libraries(CoinOutputAtomicWriteTest Coin)
+add_test(NAME SoOutputAtomicWrite COMMAND CoinOutputAtomicWriteTest)

@@ -79,10 +79,18 @@
 #endif // HAVE_CONFIG_H
 
 #include <cassert>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <string>
+#include <vector>
 
 #ifdef HAVE_WINDOWS_H
 #include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif // HAVE_WINDOWS_H
 
 #include <Inventor/C/tidbits.h>
@@ -179,9 +187,13 @@ public:
   SoOutputP(void) {
     this->writer = NULL;
     this->defaultunavailable = FALSE;
+    this->finished = FALSE;
+    this->atomicwrite = FALSE;
   }
   ~SoOutputP() {
     delete this->writer;
+    this->writer = NULL;
+    this->discardAtomicTemp();
   }
 
   SbBool binarystream;
@@ -191,6 +203,10 @@ public:
   int indentlevel;
   SbBool writecompact;
   SbBool disabledwriting;
+  SbBool finished;
+  SbBool atomicwrite;
+  SbString atomicTargetPath;
+  SbString atomicTempPath;
   SbString * headerstring;
   SoOutput::Stage stage;
   uint32_t annotationbits;
@@ -262,6 +278,9 @@ public:
     if (this->defaultunavailable && !this->disabledwriting) {
       this->setWriter(NULL);
     }
+    if (this->writer == NULL && this->finished) {
+      this->writer = new SoOutput_FileWriter(NULL, FALSE);
+    }
     if (this->writer == NULL) {
       FILE * fp = coin_get_stdout();
       this->writer = SoOutput_Writer::createWriter(fp, FALSE,
@@ -274,6 +293,128 @@ public:
     delete this->writer;
     this->writer = writerptr;
     this->defaultunavailable = FALSE;
+  }
+  void discardAtomicTemp(void) {
+    if (this->atomicTempPath.getLength() > 0) {
+      std::remove(this->atomicTempPath.getString());
+      this->atomicTempPath.makeEmpty();
+      this->atomicTargetPath.makeEmpty();
+    }
+  }
+  SbBool commitAtomicTemp(void) {
+    if (this->atomicTempPath.getLength() == 0) return TRUE;
+    const SbString temp = this->atomicTempPath;
+    const SbString target = this->atomicTargetPath;
+    this->atomicTempPath.makeEmpty();
+    this->atomicTargetPath.makeEmpty();
+#ifdef _WIN32
+    if (!MoveFileExA(temp.getString(), target.getString(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+      std::remove(temp.getString());
+      return FALSE;
+    }
+    return TRUE;
+#else
+    const int fd = open(temp.getString(), O_RDONLY);
+    if (fd >= 0) {
+      (void)fsync(fd);
+      close(fd);
+    }
+    if (std::rename(temp.getString(), target.getString()) != 0) {
+      std::remove(temp.getString());
+      return FALSE;
+    }
+    return TRUE;
+#endif
+  }
+  FILE * openAtomicTemp(const char * fileName) {
+#ifdef _WIN32
+    const DWORD capacity = GetFullPathNameA(fileName, 0, NULL, NULL);
+    if (capacity == 0) return NULL;
+    std::vector<char> fullpath(capacity);
+    char * basename = NULL;
+    const DWORD length = GetFullPathNameA(fileName, capacity, fullpath.data(), &basename);
+    if (length == 0 || length >= capacity || !basename || !*basename) return NULL;
+    const std::string target(fullpath.data(), length);
+    const std::string dir(fullpath.data(), static_cast<size_t>(basename - fullpath.data()));
+    const DWORD attrs = GetFileAttributesA(target.c_str());
+    if (attrs != INVALID_FILE_ATTRIBUTES &&
+        ((attrs & FILE_ATTRIBUTE_DIRECTORY) || (attrs & FILE_ATTRIBUTE_REPARSE_POINT))) {
+      return NULL;
+    }
+    char tmpname[MAX_PATH];
+    if (GetTempFileNameA(dir.c_str(), "cn", 0, tmpname) == 0) return NULL;
+    FILE * fp = std::fopen(tmpname, "wb");
+    if (!fp) {
+      std::remove(tmpname);
+      return NULL;
+    }
+    this->atomicTargetPath = target.c_str();
+    this->atomicTempPath = tmpname;
+    return fp;
+#else
+    const std::string path(fileName);
+    const size_t sep = path.find_last_of('/');
+    const std::string dir = (sep == std::string::npos) ? "." : (sep == 0 ? "/" : path.substr(0, sep));
+    const std::string base = (sep == std::string::npos) ? path : path.substr(sep + 1);
+    if (base.empty()) return NULL;
+
+    // Resolve the directory while opening so finish and rollback still use it
+    // if the application changes its working directory in the meantime.
+    char * resolved = realpath(dir.c_str(), NULL);
+    if (!resolved) return NULL;
+    std::string parent(resolved);
+    std::free(resolved);
+    if (parent.back() != '/') parent += '/';
+    const std::string target = parent + base;
+    struct stat st;
+    const bool existed = lstat(target.c_str(), &st) == 0;
+    if (existed && !S_ISREG(st.st_mode)) return NULL;
+
+    // The destination can already occupy NAME_MAX bytes.
+    std::string tmpl = parent + ".coin-tmp-XXXXXX";
+    const int fd = mkstemp(&tmpl[0]);
+    if (fd < 0) return NULL;
+    if (existed) {
+      (void)fchmod(fd, st.st_mode & 0777);
+    }
+    FILE * fp = fdopen(fd, "wb");
+    if (!fp) {
+      close(fd);
+      unlink(tmpl.c_str());
+      return NULL;
+    }
+    this->atomicTargetPath = target.c_str();
+    this->atomicTempPath = tmpl.c_str();
+    return fp;
+#endif
+  }
+  SbBool finishWriter(void) {
+    if (!this->writer) {
+      this->discardAtomicTemp();
+      return TRUE;
+    }
+    SbBool ok;
+    switch (this->writer->getType()) {
+    case SoOutput_Writer::MEMBUFFER:
+      return TRUE;
+    case SoOutput_Writer::GZFILE:
+      ok = static_cast<SoOutput_GZFileWriter *>(this->writer)->finish();
+      break;
+    case SoOutput_Writer::BZ2FILE:
+      ok = static_cast<SoOutput_BZ2FileWriter *>(this->writer)->finish();
+      break;
+    default:
+      ok = static_cast<SoOutput_FileWriter *>(this->writer)->finish();
+      break;
+    }
+    this->setWriter(NULL);
+    if (ok && !this->disabledwriting) {
+      ok = this->commitAtomicTemp();
+    } else {
+      this->discardAtomicTemp();
+    }
+    return ok;
   }
 private:
   SoOutput_Writer * writer;
@@ -427,7 +568,9 @@ SoOutput::openFile(const char * const fileName)
 {
   this->reset();
 
-  FILE * newfile = fopen(fileName, "wb");
+  FILE * newfile = PRIVATE(this)->atomicwrite
+    ? PRIVATE(this)->openAtomicTemp(fileName)
+    : fopen(fileName, "wb");
   if (newfile) {
     PRIVATE(this)->setWriter(SoOutput_Writer::createWriter(newfile, TRUE,
                                                            PRIVATE(this)->compmethod,
@@ -452,9 +595,69 @@ void
 SoOutput::closeFile(void)
 {
   if (PRIVATE(this)->usercalledopenfile) {
-    PRIVATE(this)->setWriter(NULL);
+    if (!PRIVATE(this)->finishWriter()) PRIVATE(this)->disabledwriting = TRUE;
     PRIVATE(this)->usercalledopenfile = FALSE;
   }
+}
+
+/*!
+  Finish writing the current destination and return \c FALSE if a write
+  or finalization failed. This closes files opened by Coin and flushes
+  caller-owned streams without closing them. The memory buffer remains
+  available through getBuffer(). Repeated calls return the same result.
+  Call reset() or set a new destination before writing again.
+
+  \sa closeFile(), hasWriteError()
+*/
+SbBool
+SoOutput::finish(void)
+{
+  if (!PRIVATE(this)->finished) {
+    if (!PRIVATE(this)->finishWriter()) PRIVATE(this)->disabledwriting = TRUE;
+    PRIVATE(this)->finished = TRUE;
+    PRIVATE(this)->usercalledopenfile = FALSE;
+  }
+  return !this->hasWriteError();
+}
+
+/*!
+  Return whether writing or finalization of the current output failed.
+  Use finish() to check errors deferred by file buffering or compression.
+
+  \sa finish()
+*/
+SbBool
+SoOutput::hasWriteError(void) const
+{
+  return PRIVATE(this)->disabledwriting;
+}
+
+/*!
+  Enable or disable atomic file replacement for subsequent openFile() calls.
+  When enabled, openFile() writes to a sibling temporary file in the target
+  directory and atomically replaces the target on finish() or closeFile() only
+  if all writes and finalization succeeded. On write failure or destruction
+  without finalization, the temporary file is removed and any existing target
+  file remains untouched. Special files (devices, FIFOs, symlinks, directories)
+  are rejected when atomic mode is enabled.
+
+  \sa isAtomicWriteEnabled(), openFile(), finish()
+*/
+void
+SoOutput::setAtomicWrite(const SbBool enable)
+{
+  PRIVATE(this)->atomicwrite = enable;
+}
+
+/*!
+  Return whether atomic file replacement is enabled for openFile().
+
+  \sa setAtomicWrite()
+*/
+SbBool
+SoOutput::isAtomicWriteEnabled(void) const
+{
+  return PRIVATE(this)->atomicwrite;
 }
 
 /*!
@@ -1042,9 +1245,10 @@ SoOutput::writeBinaryArray(const unsigned char * constc, const int length)
   // this is in the public API, so I've chosen to keep it as this (for
   // now).  -mortene.
 
-  if (PRIVATE(this)->disabledwriting) return;
+  if (PRIVATE(this)->disabledwriting || PRIVATE(this)->finished) return;
 
   this->checkHeader();
+  if (PRIVATE(this)->disabledwriting) return;
 
   size_t wrote = PRIVATE(this)->getWriter()->write((const char*) constc,
                                                    (size_t) length,
@@ -1178,7 +1382,13 @@ SoOutput::indent(void)
 void
 SoOutput::reset(void)
 {
-  this->closeFile();
+  if (PRIVATE(this)->atomicTempPath.getLength() > 0) {
+    PRIVATE(this)->setWriter(NULL);
+    PRIVATE(this)->discardAtomicTemp();
+    PRIVATE(this)->usercalledopenfile = FALSE;
+  } else {
+    this->closeFile();
+  }
 
   while (PRIVATE(this)->routestack.getLength()) {
     delete PRIVATE(this)->routestack[0];
@@ -1194,6 +1404,10 @@ SoOutput::reset(void)
   PRIVATE(this)->defstack.append(NULL);
 
   PRIVATE(this)->disabledwriting = FALSE;
+  if (PRIVATE(this)->finished && !this->isToBuffer()) {
+    PRIVATE(this)->setWriter(NULL);
+  }
+  PRIVATE(this)->finished = FALSE;
   this->wroteHeader = FALSE;
   PRIVATE(this)->indentlevel = 0;
 }
