@@ -55,6 +55,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <Inventor/C/tidbits.h>
 #include <Inventor/system/inttypes.h>
 
 #include "steel.h"
@@ -89,6 +90,13 @@ This is an opaque handle for an STL file that is opened for reading.
 Both ascii and binary file access is handled with this type.
  */
 
+enum stl_facet_state {
+  STL_BETWEEN_FACETS,
+  STL_EXPECT_LOOP,
+  STL_IN_LOOP,
+  STL_EXPECT_ENDFACET
+};
+
 struct stl_reader_s {
   char * filename;
   FILE * file;
@@ -99,6 +107,8 @@ struct stl_reader_s {
   unsigned int linenum;
   int pending;
   int vertex;
+  stl_facet_state facet_state;
+  bool ascii_started;
   int facets;
   int facets_total;
   int hickups;
@@ -164,10 +174,17 @@ LINE    [^\n]*
 	  } else {
 	    reader->pending = STL_NO_PENDING;
 	  }
+	  reader->ascii_started = true;
 	  return STL_BEGIN;
 	}
 
 {WHITE}facet{WS}normal{WS}{FLOAT}{WS}{FLOAT}{WS}{FLOAT}{WHITE}$	{
+	  if ( reader->facet_state != STL_BETWEEN_FACETS ) {
+	    reader->error = "incomplete STL facet";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
+	  reader->facet_state = STL_EXPECT_LOOP;
 	  reader->hickups = 0; /* reset flex hickup counter */
 	  assert(reader->facet != NULL);
 	  if ( reader->info != NULL ) {
@@ -178,13 +195,24 @@ LINE    [^\n]*
 	}
 
 {WHITE}(outer{WS})?loop{WHITE}$	{
+	  if ( reader->facet_state != STL_EXPECT_LOOP ) {
+	    reader->error = "unexpected STL facet loop";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
 	  reader->vertex = 0;
+	  reader->facet_state = STL_IN_LOOP;
 	}
 
 {WHITE}vertex{WS}{FLOAT}{WS}{FLOAT}{WS}{FLOAT}{WHITE}$	{
 	  stl_real x = 0.0f, y = 0.0f, z = 0.0f;
 	  assert(reader->facet != NULL);
 	  stl_parse_real_triple(stl_yytext, &x, &y, &z);
+	  if ( reader->facet_state != STL_IN_LOOP ) {
+	    reader->error = "STL vertex outside facet loop";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
 	  switch ( reader->vertex ) {
 	  case 0:
 	    reader->facet->v1x = x;
@@ -203,21 +231,40 @@ LINE    [^\n]*
 	    break;
 	  default:
 	    reader->error = "vertex data error";
+	    reader->pending = STL_ERROR;
 	    return STL_ERROR;
 	  }
 	  reader->vertex++;
 	}
 
 {WHITE}endloop{WHITE}$	{
+	  if ( reader->facet_state != STL_IN_LOOP || reader->vertex != 3 ) {
+	    reader->error = "incomplete STL facet loop";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
+	  reader->facet_state = STL_EXPECT_ENDFACET;
 	}
 
 {WHITE}endfacet{WHITE}$	{
+	  if ( reader->facet_state != STL_EXPECT_ENDFACET ) {
+	    reader->error = "incomplete STL facet";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
+	  reader->facet_state = STL_BETWEEN_FACETS;
+	  reader->ascii_started = true;
 	  reader->pending = STL_NO_PENDING;
 	  return STL_FACET;
 	}
 
 {WHITE}end{WHITE}solid{WHITE}{LINE}$	{
 	  char * ptr = stl_yytext;
+	  if ( reader->facet_state != STL_BETWEEN_FACETS ) {
+	    reader->error = "incomplete STL facet";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
 	  if ( reader->info != NULL ) {
 	    free(reader->info);
 	    reader->info = NULL;
@@ -252,6 +299,12 @@ LINE    [^\n]*
 	}
 
 .	{
+	  // A complete facet header would have matched the facet rule above.
+	  if ( stl_yyleng >= 5 && coin_strncasecmp(stl_yytext, "facet", 5) == 0 ) {
+	    reader->error = "invalid STL facet header";
+	    reader->pending = STL_ERROR;
+	    return STL_ERROR;
+	  }
 	  /* 8k into sphere.stl, flex needs some help to get going again... */
 	  if ( reader->hickups < 32 ) {
 	    reader->hickups += 1;
@@ -264,7 +317,13 @@ LINE    [^\n]*
 	}
 
 <<EOF>>	{
-	  reader->error = "premature end of file";
+	  // Some ASCII files omit endsolid after the last complete facet.
+	  if ( reader->ascii_started &&
+	       reader->facet_state == STL_BETWEEN_FACETS &&
+	       reader->hickups == 0 ) {
+	    return STL_END;
+	  }
+	  reader->error = "premature end of STL file";
 	  reader->pending = STL_ERROR;
 	  return STL_ERROR;
 	}
@@ -843,6 +902,8 @@ stl_reader_create(const char * filename)
   reader->linenum = 0;
   reader->pending = STL_NO_PENDING;
   reader->vertex = 0;
+  reader->facet_state = STL_BETWEEN_FACETS;
+  reader->ascii_started = false;
   reader->facets = 0;
   reader->facets_total = 0;
   reader->hickups = 0;
@@ -897,6 +958,9 @@ stl_reader_create(const char * filename)
     reader->linenum = 1;
     reader->file = freopen(reader->filename, "r", reader->file);
     assert(reader->file);
+    yy_more_flag = 0;
+    yy_more_len = 0;
+    stl_yyrestart(reader->file);
     id = stl_reader_peek(reader);
     if ( id == STL_ERROR ) {
       break; /* not an ascii stl file */
@@ -905,7 +969,14 @@ stl_reader_create(const char * filename)
     if (!readok) {
       assert(!"failed to seek to start of ascii STL file");
     }
+    yy_more_flag = 0;
+    yy_more_len = 0;
     stl_yyrestart(reader->file);
+    reader->linenum = 1;
+    reader->vertex = 0;
+    reader->facet_state = STL_BETWEEN_FACETS;
+    reader->ascii_started = false;
+    reader->hickups = 0;
     reader->pending = STL_NO_PENDING;
     return reader;
   } while ( FALSE );

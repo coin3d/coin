@@ -335,11 +335,6 @@ SoSTLFileKit::readFile(const char * filename)
                          stl_reader_get_line_number(reader));
       loop = FALSE;
       success = FALSE;
-      if (strcmp(stl_reader_get_error(reader), "premature end of file") == 0) {
-        // this one we will accept though - models with missing
-        // end-indicator have been found...
-        success = TRUE;
-      }
     }
   }
 

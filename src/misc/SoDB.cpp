@@ -678,7 +678,8 @@ SoDB::read(SoInput * in, SoNode *& rootnode)
   // memory resources it was using.)
   \endcode
 
-  Returns \c NULL on any error.
+  Returns \c NULL on any error. Use SoInput::hasReadError() to check
+  for an underlying read failure.
 
   Tip: a common operation to do after importing a scene graph is to
   pick out the memory pointers to one or more of the imported nodes
@@ -1236,7 +1237,8 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
   assert(grouptype.canCreateInstance());
   assert(grouptype.isDerivedFrom(SoGroup::getClassTypeId()));
 
-  SbBool valid = in->isValidFile();
+  const SbBool valid = in->isValidFile();
+  if (in->hasReadError()) return NULL;
 
 #ifdef HAVE_NODEKITS
   if (!valid &&
@@ -1306,7 +1308,7 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
 
       readallerrors_termination++;
     }
-    assert(in->eof());
+    assert(in->eof() || in->hasReadError());
 
     if (dummy == '\0' && !in->isBinary()) {
       SoReadError::post(in, "It appears that your iv-file ends with a null-character ('\\0') "
@@ -1318,6 +1320,13 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
                         "input to the setBuffer-method. To correct this, use strlen "
                         "instead of sizeof.");
     }
+  }
+
+  // Keep the failed stream on the stack so callers can inspect its status.
+  if (in->hasReadError()) {
+    root->ref();
+    root->unref();
+    return NULL;
   }
 
   // Make sure the current file (which is EOF) is popped off the stack.

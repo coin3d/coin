@@ -841,3 +841,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set_tests_properties(SoText2ExtendedRenderingBuiltinFont PROPERTIES
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
+
+add_executable(CoinReadAllSTLTruncationTest SoReadAllSTLTruncationTest.cpp)
+target_link_libraries(CoinReadAllSTLTruncationTest PRIVATE Coin)
+add_test(NAME SoSTLFileKitTruncation
+  COMMAND CoinReadAllSTLTruncationTest stl ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME SoDBReadAllCompressedError
+  COMMAND CoinReadAllSTLTruncationTest readall)
+set_tests_properties(SoDBReadAllCompressedError PROPERTIES SKIP_RETURN_CODE 77)
