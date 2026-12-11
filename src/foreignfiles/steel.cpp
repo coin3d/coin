@@ -55,6 +55,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <errno.h>
+
 #include <Inventor/C/tidbits.h>
 #include <Inventor/system/inttypes.h>
 
@@ -799,6 +801,40 @@ static int stl_parse_real_triple(char * text, stl_real * a, stl_real * b, stl_re
 #define STL_PUBLIC_FLAGS 0x000000ff
 #define STL_NO_PENDING   ((STL_ERROR) - 1)
 #define YY_DECL          int stl_scan(stl_reader * reader)
+
+// Flex's end-of-line rules need a newline, including on the last line.
+// Deliver one at clean EOF if the ASCII file has no final newline.
+static bool stl_ascii_needs_newline;
+
+static int
+stl_read_ascii(FILE * file, char * buffer, size_t length)
+{
+  size_t count;
+  do {
+    errno = 0;
+    count = fread(buffer, 1, length, file);
+    if (count != 0) {
+      stl_ascii_needs_newline = buffer[count - 1] != '\n';
+      return static_cast<int>(count);
+    }
+    if (!ferror(file)) {
+      if (feof(file) && stl_ascii_needs_newline) {
+        stl_ascii_needs_newline = false;
+        buffer[0] = '\n';
+        return 1;
+      }
+      return 0;
+    }
+    if (errno != EINTR) return -1;
+    clearerr(file);
+  } while (true);
+}
+
+#define YY_INPUT(buf, result, max_size) \
+  do { \
+    result = stl_read_ascii(stl_yyin, buf, max_size); \
+    if (result < 0) YY_FATAL_ERROR("input in flex scanner failed"); \
+  } while (0)
 #line 791 "steel.cpp"
 #define YY_NO_INPUT 1
 #line 793 "steel.cpp"
@@ -2833,6 +2869,7 @@ stl_reader_create(const char * filename)
     assert(reader->file);
     yy_more_flag = 0;
     yy_more_len = 0;
+    stl_ascii_needs_newline = false;
     stl_yyrestart(reader->file);
     id = stl_reader_peek(reader);
     if ( id == STL_ERROR ) {
@@ -2844,6 +2881,7 @@ stl_reader_create(const char * filename)
     }
     yy_more_flag = 0;
     yy_more_len = 0;
+    stl_ascii_needs_newline = false;
     stl_yyrestart(reader->file);
     reader->linenum = 1;
     reader->vertex = 0;

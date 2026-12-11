@@ -225,6 +225,9 @@ public:
   const SbHash<const char *, SoBase *> & getReferences() const {
     return this->references;
   }
+  void restoreReferences(const SbHash<const char *, SoBase *> & saved) {
+    this->references = saved;
+  }
 private:
 
   SoInput_Reader * getReader(void);

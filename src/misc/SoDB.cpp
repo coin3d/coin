@@ -115,6 +115,7 @@
 #include "misc/CoinStaticObjectInDLL.h"
 #include "misc/systemsanity.icc"
 #include "misc/SoDBP.h"
+#include "io/SoInput_FileInfo.h"
 #include "misc/SbHash.h"
 #include "misc/SoConfigSettings.h"
 #include "rendering/SoVBO.h"
@@ -140,6 +141,9 @@
 #include <Inventor/annex/Profiler/SoProfiler.h>
 #include <Inventor/annex/Profiler/elements/SoProfilerElement.h>
 #include "profiler/SoProfilerP.h"
+
+#include <utility>
+#include <vector>
 
 // *************************************************************************
 
@@ -1276,12 +1280,30 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
   const int stackdepth = in->filestack.getLength();
 #endif // COIN_DEBUG
 
+  // Save the DEF tables for the existing frames. Parsing may move to a
+  // parent frame if it reaches a clean EOF before it encounters the error.
+  std::vector<std::pair<SoInput_FileInfo *, SbHash<const char *, SoBase *>>> savedrefs;
+  savedrefs.reserve(in->filestack.getLength());
+  for (int i = 0; i < in->filestack.getLength(); ++i) {
+    SoInput_FileInfo * frame = in->filestack[i];
+    savedrefs.emplace_back(frame, frame->getReferences());
+  }
+
   SoGroup * root = (SoGroup *)grouptype.createInstance();
+  const auto abortRead = [&]() {
+    for (const auto & saved : savedrefs) {
+      if (in->filestack.find(saved.first) >= 0) {
+        saved.first->restoreReferences(saved.second);
+      }
+    }
+    root->ref();
+    root->unref();
+  };
+
   SoNode * topnode;
   do {
     if (!SoDB::read(in, topnode)) {
-      root->ref();
-      root->unref();
+      abortRead();
       return NULL;
     }
     if (topnode) { root->addChild(topnode); }
@@ -1324,8 +1346,7 @@ SoDB::readAllWrapper(SoInput * in, const SoType & grouptype)
 
   // Keep the failed stream on the stack so callers can inspect its status.
   if (in->hasReadError()) {
-    root->ref();
-    root->unref();
+    abortRead();
     return NULL;
   }
 

@@ -844,8 +844,11 @@ endif()
 
 add_executable(CoinReadAllSTLTruncationTest SoReadAllSTLTruncationTest.cpp)
 target_link_libraries(CoinReadAllSTLTruncationTest PRIVATE Coin)
-add_test(NAME SoSTLFileKitTruncation
-  COMMAND CoinReadAllSTLTruncationTest stl ${CMAKE_CURRENT_BINARY_DIR})
+if(HAVE_NODEKITS)
+  target_compile_definitions(CoinReadAllSTLTruncationTest PRIVATE COIN_TEST_HAVE_NODEKITS)
+  add_test(NAME SoSTLFileKitTruncation
+    COMMAND CoinReadAllSTLTruncationTest stl "${CMAKE_CURRENT_BINARY_DIR}")
+endif()
 add_test(NAME SoDBReadAllCompressedError
   COMMAND CoinReadAllSTLTruncationTest readall)
 set_tests_properties(SoDBReadAllCompressedError PROPERTIES SKIP_RETURN_CODE 77)
