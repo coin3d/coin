@@ -834,3 +834,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set_tests_properties(SoText2ExtendedRenderingBuiltinFont PROPERTIES
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
+
+add_executable(CoinIOAutoloadBufferTest SoIOAutoloadBufferTest.cpp)
+target_link_libraries(CoinIOAutoloadBufferTest PRIVATE Coin)
+add_test(NAME SoForeignFileKitAutoloadProgress COMMAND CoinIOAutoloadBufferTest autoload)
+add_test(NAME SoOutputReallocPreservesBuffer COMMAND CoinIOAutoloadBufferTest buffer)
+set_tests_properties(SoForeignFileKitAutoloadProgress PROPERTIES TIMEOUT 10)
+add_test(NAME SoForeignFileKitAutoloadDisabled COMMAND CoinIOAutoloadBufferTest autoload)
+set_tests_properties(SoForeignFileKitAutoloadDisabled PROPERTIES
+  ENVIRONMENT "COIN_NO_SOTYPE_DYNLOAD=1" TIMEOUT 10)

@@ -35,6 +35,7 @@
 
 #include <cstring>
 #include <cassert>
+#include <limits>
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -189,6 +190,7 @@ size_t
 SoOutput_MemBufferWriter::write(const char * constc, size_t length, const SbBool binary)
 {
   // Needs a \0 at the end if we're writing in ASCII.
+  if (!binary && length == (std::numeric_limits<size_t>::max)()) return 0;
   const size_t writelen = binary ? length : length + 1;
 
   if (this->makeRoomInBuf(writelen)) {
@@ -211,14 +213,19 @@ SoOutput_MemBufferWriter::bytesInBuf(void)
 SbBool
 SoOutput_MemBufferWriter::makeRoomInBuf(size_t bytes)
 {
-  if ((this->offset + bytes) > this->bufsize) {
-    if (this->reallocfunc) {
-      this->bufsize = SbMax(this->offset + bytes, 2 * this->bufsize);
-      this->buf = (char*) this->reallocfunc(this->buf, this->bufsize);
-      if (this->buf) return TRUE;
-    }
-    return FALSE;
-  }
+  const size_t maxsize = (std::numeric_limits<size_t>::max)();
+  if (bytes > maxsize - this->offset) return FALSE;
+  const size_t required = this->offset + bytes;
+  if (required <= this->bufsize) return TRUE;
+  if (!this->reallocfunc) return FALSE;
+
+  const size_t newsize = this->bufsize <= maxsize / 2
+    ? SbMax(required, 2 * this->bufsize)
+    : required;
+  char * const newbuffer = static_cast<char *>(this->reallocfunc(this->buf, newsize));
+  if (!newbuffer) return FALSE;
+  this->buf = newbuffer;
+  this->bufsize = newsize;
   return TRUE;
 }
 
