@@ -42,7 +42,7 @@ public:
   WorkingDirectory() : directory(open(".", O_RDONLY)) { }
   ~WorkingDirectory() {
     if (this->directory >= 0) {
-      fchdir(this->directory);
+      if (!this->restore()) std::perror("Restoring working directory");
       close(this->directory);
     }
   }
