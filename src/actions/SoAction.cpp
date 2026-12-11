@@ -1383,7 +1383,11 @@ SoAction::switchToPathTraversal(SoPath * path)
   // have overridden it).
   PRIVATE(this)->appliedcode = SoAction::PATH;
   PRIVATE(this)->applieddata.path = path;
-  this->currentpathcode = SoAction::IN_PATH;
+  // Start the current path at the path's head, as apply(SoPath *) does,
+  // so that path codes are computed against the switched-to path.
+  this->currentpathcode =
+    path->getFullLength() > 1 ? SoAction::IN_PATH : SoAction::BELOW_PATH;
+  this->currentpath.setHead(path->getNode(0));
   this->traverse(path->getNode(0));
 
   // Restore previous state.
@@ -1409,7 +1413,9 @@ SoAction::switchToNodeTraversal(SoNode * node)
   PRIVATE(this)->appliedcode = SoAction::NODE;
   PRIVATE(this)->applieddata.node = node;
   this->currentpathcode = SoAction::NO_PATH;
-  this->currentpath.truncate(0);
+  // Start the current path at the node, as apply(SoNode *) does, so that
+  // paths copied during the traversal (e.g. delayed paths) have a head.
+  this->currentpath.setHead(node);
 
   this->traverse(node);
 
