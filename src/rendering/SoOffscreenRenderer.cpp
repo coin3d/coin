@@ -316,6 +316,9 @@
 #include <cstring> // memset(), memcpy()
 #include <cmath> // for ceil()
 #include <climits> // SHRT_MAX
+#include <algorithm>
+#include <memory>
+#include <new>
 
 #include <Inventor/C/glue/gl.h>
 #include <Inventor/C/tidbits.h>
@@ -411,7 +414,8 @@ public:
   static const char * debugTileOutputPrefix(void);
 
   static SoGLRenderAction::AbortCode GLRenderAbortCallback(void *userData);
-  SbBool renderFromBase(SoBase * base);
+  SbBool renderFromBase(SoBase * base, int width = 0, int height = 0, int tileSide = 0,
+                        SoOffscreenRenderer::TileCallback * callback = NULL, void * data = NULL);
 
   void setCameraViewvolForTile(SoCamera * cam);
 
@@ -438,7 +442,9 @@ public:
   // right- or bottom-border tile.)
   unsigned int subsize[2];
   // Keeps track of the current tile to be rendered.
-  SbVec2s currenttile;
+  int currenttile[2];
+  int fullwidth, fullheight;
+  SbVec2s fullorigin;
 
   SbBool lastnodewasacamera;
   SoCamera * visitedcamera;
@@ -740,7 +746,8 @@ SoOffscreenRendererP::GLRenderAbortCallback(void *userData)
 
 // Collects common code from the two render() functions.
 SbBool
-SoOffscreenRendererP::renderFromBase(SoBase * base)
+SoOffscreenRendererP::renderFromBase(SoBase * base, int width, int height, int tileSide,
+                                    SoOffscreenRenderer::TileCallback * callback, void * data)
 {
   if (SoOffscreenRendererP::offscreenContextsNotSupported()) {
     static SbBool first = TRUE;
@@ -754,10 +761,35 @@ SoOffscreenRendererP::renderFromBase(SoBase * base)
   }
 
   const SbVec2s fullsize = this->viewport.getViewportSizePixels();
-  this->glcanvas.setWantedSize(fullsize);
+  this->fullwidth = callback ? width : fullsize[0];
+  this->fullheight = callback ? height : fullsize[1];
+  this->fullorigin = callback ? SbVec2s(0, 0) : this->viewport.getViewportOriginPixels();
+  if (this->fullwidth <= 0 || this->fullheight <= 0) return FALSE;
+
+  const unsigned int nrcomp = PUBLIC(this)->getComponents();
+  if (nrcomp < 1 || nrcomp > 4) return FALSE;
+  const size_t rowbytes = callback ? 0 : size_t(fullsize[0]) * nrcomp;
+  const size_t bufsize = rowbytes * size_t(callback ? 0 : fullsize[1]);
+
+  SbVec2s wantedsize = fullsize;
+  if (callback) {
+    wantedsize.setValue(std::min(width, tileSide), std::min(height, tileSide));
+  }
+  else if (bufsize > size_t(INT_MAX)) {
+    // Keep the OpenGL canvas and readback small for multi-gigabyte images.
+    const short maxLargeImageTileSide = 4096;
+    for (int i = 0; i < 2; ++i) {
+      if (wantedsize[i] > maxLargeImageTileSide) wantedsize[i] = maxLargeImageTileSide;
+    }
+  }
+  this->glcanvas.setWantedSize(wantedsize, callback != NULL);
 
   // check if no possible canvas size was found
-  if (this->glcanvas.getActualSize() == SbVec2s(0, 0)) { return FALSE; }
+  if (this->glcanvas.getActualSize() == SbVec2s(0, 0)) {
+    SoDebugError::postWarning("SoOffscreenRenderer::renderFromBase",
+                              "No usable offscreen OpenGL canvas size.");
+    return FALSE;
+  }
 
   const uint32_t newcontext = this->glcanvas.activateGLContext();
   if (newcontext == 0) {
@@ -780,7 +812,62 @@ SoOffscreenRendererP::renderFromBase(SoBase * base)
   if (CoinOffscreenGLCanvas::debug()) {
     SoDebugError::postInfo("SoOffscreenRendererP::renderFromBase",
                            "fullsize==<%d, %d>, glsize==<%d, %d>",
-                           fullsize[0], fullsize[1], glsize[0], glsize[1]);
+                           this->fullwidth, this->fullheight, glsize[0], glsize[1]);
+  }
+
+  // For debugging purposes, it has been made possible to use an
+  // envvar to *force* tiled rendering even when it can be done in a
+  // single chunk.
+  //
+  // (Note: don't use this envvar when using SoExtSelection nodes, for
+  // the reason noted below.)
+  static int forcetiled = -1;
+  if (forcetiled == -1) {
+    const char * env = coin_getenv("COIN_FORCE_TILED_OFFSCREENRENDERING");
+    forcetiled = (env && (atoi(env) > 0)) ? 1 : 0;
+    if (forcetiled) {
+      SoDebugError::postInfo("SoOffscreenRendererP::renderFromBase",
+                             "Forcing tiled rendering.");
+    }
+  }
+
+  // FIXME: tiled rendering should be decided on the exact same
+  // criteria as is used in SoExtSelection to decide which size to use
+  // for its offscreen-buffer, as that node fails in VISIBLE_SHAPE
+  // mode with tiled rendering. This is a weakness with SoExtSelection
+  // which should be improved upon, if possible (i.e. fix
+  // SoExtSelection, rather than adding some kind of "semi-private"
+  // API to let SoExtSelection find out whether or not tiled rendering
+  // is used). 20041028 mortene.
+  const SbBool tiledrendering =
+    callback || forcetiled || (fullsize[0] > glsize[0]) || (fullsize[1] > glsize[1]);
+
+  std::unique_ptr<uint8_t[]> tile;
+  if (tiledrendering) {
+    tile.reset(new (std::nothrow) uint8_t[size_t(glsize[0]) * glsize[1] * nrcomp]);
+  }
+
+  if (callback) {
+    delete[] this->buffer;
+    this->buffer = NULL;
+    this->bufferbytesize = 0;
+  }
+  else if (!tiledrendering || tile) {
+    if (bufsize > this->bufferbytesize || bufsize <= this->bufferbytesize / 8) {
+      delete[] this->buffer;
+      this->buffer = new (std::nothrow) unsigned char[bufsize];
+      this->bufferbytesize = this->buffer ? bufsize : 0;
+    }
+  }
+  if ((!callback && !this->buffer) || (tiledrendering && !tile)) {
+    this->glcanvas.deactivateGLContext();
+    SoDebugError::postWarning("SoOffscreenRenderer::renderFromBase",
+                              "Could not allocate offscreen image or tile buffer.");
+    return FALSE;
+  }
+
+  if (!callback && SoOffscreenRendererP::debugTileOutputPrefix()) {
+    (void)memset(this->buffer, 0x00, bufsize);
   }
 
   // oldcontext is used to restore the previous context id, in case
@@ -820,85 +907,31 @@ SoOffscreenRendererP::renderFromBase(SoBase * base)
   // control from the offscreenrenderer.
   const int bigimagechangelimit = SoGLBigImage::setChangeLimit(INT_MAX);
 
-  // Deallocate old and allocate new target buffer, if necessary.
-  //
-  // If we need more space:
-  const size_t bufsize =
-    size_t(fullsize[0]) * size_t(fullsize[1]) * size_t(PUBLIC(this)->getComponents());
-  SbBool alloc = (bufsize > this->bufferbytesize);
-  // or if old buffer was much larger, free up the memory by fitting
-  // to smaller size:
-  alloc = alloc || (bufsize <= (this->bufferbytesize / 8));
-
-  if (alloc) {
-    delete[] this->buffer;
-    this->buffer = new unsigned char[bufsize];
-    this->bufferbytesize = bufsize;
-  }
-
-  if (SoOffscreenRendererP::debugTileOutputPrefix()) {
-    (void)memset(this->buffer, 0x00, bufsize);
-  }
-
   SoOffscreenRendererPreRender prerender(this->renderaction);
 
-  // For debugging purposes, it has been made possible to use an
-  // envvar to *force* tiled rendering even when it can be done in a
-  // single chunk.
-  //
-  // (Note: don't use this envvar when using SoExtSelection nodes, for
-  // the reason noted below.)
-  static int forcetiled = -1;
-  if (forcetiled == -1) {
-    const char * env = coin_getenv("COIN_FORCE_TILED_OFFSCREENRENDERING");
-    forcetiled = (env && (atoi(env) > 0)) ? 1 : 0;
-    if (forcetiled) {
-      SoDebugError::postInfo("SoOffscreenRendererP::renderFromBase",
-                             "Forcing tiled rendering.");
-    }
-  }
-
-  // FIXME: tiled rendering should be decided on the exact same
-  // criteria as is used in SoExtSelection to decide which size to use
-  // for its offscreen-buffer, as that node fails in VISIBLE_SHAPE
-  // mode with tiled rendering. This is a weakness with SoExtSelection
-  // which should be improved upon, if possible (i.e. fix
-  // SoExtSelection, rather than adding some kind of "semi-private"
-  // API to let SoExtSelection find out whether or not tiled rendering
-  // is used). 20041028 mortene.
-  const SbBool tiledrendering =
-    forcetiled || (fullsize[0] > glsize[0]) || (fullsize[1] > glsize[1]);
-
+  SbBool completed = TRUE;
   // Shall we use subscreen rendering or regular one-screen renderer?
   if (tiledrendering) {
     // we need to copy from GL to system memory if we're doing tiled rendering
     this->didreadbuffer = TRUE;
 
-    for (int i=0; i < 2; i++) {
-      this->numsubscreens[i] = (fullsize[i] + (glsize[i] - 1)) / glsize[i];
-    }
+    this->numsubscreens[0] = 1 + (this->fullwidth - 1) / glsize[0];
+    this->numsubscreens[1] = 1 + (this->fullheight - 1) / glsize[1];
 
-    // We have to grab cameras using this callback during rendering
     this->visitedcamera = NULL;
+    this->lastnodewasacamera = FALSE;
     this->renderaction->setAbortCallback(SoOffscreenRendererP::GLRenderAbortCallback, this);
 
-    // Render entire scene graph for each subscreen.
-    for (int y=0; y < this->numsubscreens[1]; y++) {
-      for (int x=0; x < this->numsubscreens[0]; x++) {
-        this->currenttile = SbVec2s(x, y);
-
-        // Find current "active" tilesize.
-        this->subsize[0] = glsize[0];
-        this->subsize[1] = glsize[1];
-        if (x == (this->numsubscreens[0] - 1)) {
-          this->subsize[0] = fullsize[0] % glsize[0];
-          if (this->subsize[0] == 0) { this->subsize[0] = glsize[0]; }
-        }
-        if (y == (this->numsubscreens[1] - 1)) {
-          this->subsize[1] = fullsize[1] % glsize[1];
-          if (this->subsize[1] == 0) { this->subsize[1] = glsize[1]; }
-        }
-
+    // Streaming consumers receive the top band first for scanline encoders.
+    for (int band = 0; band < this->numsubscreens[1] && completed; ++band) {
+      const int y = callback ? this->numsubscreens[1] - 1 - band : band;
+      const int bottom = y * glsize[1];
+      for (int x = 0; x < this->numsubscreens[0] && completed; ++x) {
+        const int left = x * glsize[0];
+        this->currenttile[0] = x;
+        this->currenttile[1] = y;
+        this->subsize[0] = std::min(int(glsize[0]), this->fullwidth - left);
+        this->subsize[1] = std::min(int(glsize[1]), this->fullheight - bottom);
         SbViewportRegion subviewport = SbViewportRegion(SbVec2s(this->subsize[0], this->subsize[1]));
         this->renderaction->setViewportRegion(subviewport);
 
@@ -911,14 +944,19 @@ SoOffscreenRendererP::renderFromBase(SoBase * base)
           assert(FALSE && "Cannot apply to anything else than an SoNode or an SoPath");
         }
 
-        const unsigned int nrcomp = PUBLIC(this)->getComponents();
-
-        const int MAINBUF_OFFSET =
-          (glsize[1] * y * fullsize[0] + glsize[0] * x) * nrcomp;
-
         const SbVec2s vpsize = subviewport.getViewportSizePixels();
-        this->glcanvas.readPixels(this->buffer + MAINBUF_OFFSET,
-                                  vpsize, fullsize[0], nrcomp);
+        this->glcanvas.readPixels(tile.get(), vpsize, nrcomp);
+        if (callback) {
+          completed = callback(data, left, this->fullheight - bottom - vpsize[1],
+                               vpsize[0], vpsize[1], tile.get());
+          continue;
+        }
+        const size_t tilerowbytes = size_t(vpsize[0]) * nrcomp;
+        const size_t tileoffset = size_t(bottom) * rowbytes + size_t(left) * nrcomp;
+        for (int row = 0; row < vpsize[1]; ++row) {
+          memcpy(this->buffer + tileoffset + size_t(row) * rowbytes,
+                 tile.get() + size_t(row) * tilerowbytes, tilerowbytes);
+        }
 
         // Debug option to dump the (full) buffer after each
         // iteration.
@@ -998,10 +1036,25 @@ SoOffscreenRendererP::renderFromBase(SoBase * base)
   this->glcanvas.deactivateGLContext();
   this->renderaction->setCacheContext(oldcontext); // restore old
 
-  if(this->useDC)
-	this->updateDCBitmap();
+  if (!callback && this->useDC) this->updateDCBitmap();
 
-  return TRUE;
+  return completed;
+}
+
+SbBool
+SoOffscreenRenderer::renderTiles(SoNode * scene, int width, int height, int tileSide,
+                                 TileCallback * callback, void * data)
+{
+  if (!scene || !callback || tileSide <= 0 || tileSide > SHRT_MAX) return FALSE;
+  return PRIVATE(this)->renderFromBase(scene, width, height, tileSide, callback, data);
+}
+
+SbBool
+coin_render_offscreen_tiles(SoOffscreenRenderer * renderer, SoNode * scene,
+                            int width, int height, int tileSide,
+                            SoOffscreenRenderer::TileCallback * callback, void * data)
+{
+  return renderer && renderer->renderTiles(scene, width, height, tileSide, callback, data);
 }
 
 /*!
@@ -1069,12 +1122,13 @@ SoOffscreenRenderer::render(SoPath * scene)
 unsigned char *
 SoOffscreenRenderer::getBuffer(void) const
 {
+  if (!PRIVATE(this)->buffer) return NULL;
   if (!PRIVATE(this)->didreadbuffer) {
     const SbVec2s dims = this->getViewportRegion().getViewportSizePixels();
     //fprintf(stderr,"reading pixels: %d %d\n", dims[0], dims[1]);
 
     PRIVATE(this)->glcanvas.activateGLContext();
-    PRIVATE(this)->glcanvas.readPixels(PRIVATE(this)->buffer, dims, dims[0],
+    PRIVATE(this)->glcanvas.readPixels(PRIVATE(this)->buffer, dims,
                                        (unsigned int) this->getComponents());
     PRIVATE(this)->glcanvas.deactivateGLContext();
     PRIVATE(this)->didreadbuffer = TRUE;
@@ -1201,12 +1255,14 @@ SbBool
 SoOffscreenRenderer::writeToRGB(FILE * fp) const
 {
   if (SoOffscreenRendererP::offscreenContextsNotSupported()) { return FALSE; }
+  const unsigned char * pixels = this->getBuffer();
+  if (!pixels) return FALSE;
 
   SbVec2s size = PRIVATE(this)->viewport.getViewportSizePixels();
 
   return SoOffscreenRendererP::writeToRGB(fp, size[0], size[1],
                                           this->getComponents(),
-                                          this->getBuffer());
+                                          pixels);
 }
 
 /*!
@@ -1219,6 +1275,7 @@ SoOffscreenRenderer::writeToRGB(FILE * fp) const
 SbBool
 SoOffscreenRenderer::writeToRGB(const char * filename) const
 {
+  if (!PRIVATE(this)->buffer) return FALSE;
   FILE * rgbfp = fopen(filename, "wb");
   if (!rgbfp) {
     SoDebugError::postWarning("SoOffscreenRenderer::writeToRGB",
@@ -1256,15 +1313,7 @@ SoOffscreenRenderer::writeToPostScript(FILE * fp) const
 SbBool
 SoOffscreenRenderer::writeToPostScript(const char * filename) const
 {
-  FILE * psfp = fopen(filename, "wb");
-  if (!psfp) {
-    SoDebugError::postWarning("SoOffscreenRenderer::writeToPostScript",
-                              "couldn't open file '%s'", filename);
-    return FALSE;
-  }
-  SbBool result = this->writeToPostScript(psfp);
-  (void)fclose(psfp);
-  return result;
+  return this->writeToPostScript(filename, SbVec2f(8.5f, 11.0f));
 }
 
 /*!
@@ -1281,6 +1330,8 @@ SoOffscreenRenderer::writeToPostScript(FILE * fp,
                                        const SbVec2f & printsize) const
 {
   if (SoOffscreenRendererP::offscreenContextsNotSupported()) { return FALSE;}
+  const unsigned char * src = this->getBuffer();
+  if (!src) return FALSE;
 
   const SbVec2s size = PRIVATE(this)->viewport.getViewportSizePixels();
   const int nc = this->getComponents();
@@ -1289,7 +1340,6 @@ SoOffscreenRenderer::writeToPostScript(FILE * fp,
   const SbVec2s pixelsize((short)(printsize[0]*defaultdpi),
                           (short)(printsize[1]*defaultdpi));
 
-  const unsigned char * src = this->getBuffer();
   const int chan = nc <= 2 ? 1 : 3;
   const SbVec2s scaledsize((short) ceil(size[0]*defaultdpi/dpi),
                            (short) ceil(size[1]*defaultdpi/dpi));
@@ -1339,12 +1389,12 @@ SoOffscreenRenderer::writeToPostScript(FILE * fp,
   else fprintf(fp,"image\n");
 
   const int rowlen = 72;
-  int num = size[0] * size[1];
+  const size_t num = size_t(size[0]) * size[1];
   unsigned char tuple[4];
   unsigned char linebuf[rowlen+5];
   int tuplecnt = 0;
   int linecnt = 0;
-  int cnt = 0;
+  size_t cnt = 0;
   while (cnt < num) {
     switch (nc) {
     default: // avoid warning
@@ -1395,6 +1445,7 @@ SbBool
 SoOffscreenRenderer::writeToPostScript(const char * filename,
                                        const SbVec2f & printsize) const
 {
+  if (!PRIVATE(this)->buffer) return FALSE;
   FILE * psfp = fopen(filename, "wb");
   if (!psfp) {
     SoDebugError::postWarning("SoOffscreenRenderer::writeToPostScript",
@@ -1616,6 +1667,7 @@ SoOffscreenRenderer::getWriteFiletypeInfo(const int idx,
 SbBool
 SoOffscreenRenderer::writeToFile(const SbString & filename, const SbName & filetypeextension) const
 {
+  if (!PRIVATE(this)->buffer) return FALSE;
   if (!simage_wrapper()->versionMatchesAtLeast(1,1,0)) {
     //FIXME: Shouldn't use BOOST_CURRENT_FUNCTION here, the
     //HAVE_CPP_COMPILER_FUNCTION_NAME_VAR should be massaged correctly
@@ -1641,6 +1693,7 @@ SoOffscreenRenderer::writeToFile(const SbString & filename, const SbName & filet
   SbVec2s size = PRIVATE(this)->viewport.getViewportSizePixels();
   int comp = (int) this->getComponents();
   unsigned char * bytes = this->getBuffer();
+  if (!bytes) return FALSE;
   int ret = simage_wrapper()->simage_save_image(filename.getString(),
                                                 bytes,
                                                 int(size[0]), int(size[1]), comp,
@@ -1710,8 +1763,8 @@ SoOffscreenRendererP::setCameraViewvolForTile(SoCamera * cam)
   // A small trick to change the aspect ratio without changing the
   // scene graph camera.
   SbViewVolume vv;
-  const float aspectratio = this->viewport.getViewportAspectRatio();
-  const SbVec2s vporigin = this->viewport.getViewportOriginPixels();
+  const float aspectratio = float(this->fullwidth) / this->fullheight;
+  const SbVec2s vporigin = this->fullorigin;
 
   switch(cam->viewportMapping.getValue()) {
   case SoCamera::CROP_VIEWPORT_FILL_FRAME:
@@ -1751,13 +1804,12 @@ SoOffscreenRendererP::setCameraViewvolForTile(SoCamera * cam)
   const int TOPINTPOS = (this->currenttile[1] * this->glcanvassize[1]) - vporigin[1];
   const int BOTTOMINTPOS = TOPINTPOS + this->subsize[1];
 
-  const SbVec2s fullsize = this->viewport.getViewportSizePixels();
-  const float left = float(LEFTINTPOS) / float(fullsize[0]);
-  const float right = float(RIGHTINTPOS) / float(fullsize[0]);
+  const float left = float(LEFTINTPOS) / this->fullwidth;
+  const float right = float(RIGHTINTPOS) / this->fullwidth;
   // Swap top / bottom, to flip the coordinate system for the Y-axis
   // the way we want it.
-  const float top = float(BOTTOMINTPOS) / float(fullsize[1]);
-  const float bottom = float(TOPINTPOS) / float(fullsize[1]);
+  const float top = float(BOTTOMINTPOS) / this->fullheight;
+  const float bottom = float(TOPINTPOS) / this->fullheight;
 
   if (CoinOffscreenGLCanvas::debug()) {
     SoDebugError::postInfo("SoOffscreenRendererP::setCameraViewvolForTile",
