@@ -136,7 +136,7 @@ environment:
 install:
   - sh: |
       sudo apt-get -y update
-      sudo apt-get -y install freeglut3-dev doxygen jq ninja
+      sudo apt-get -y install freeglut3-dev doxygen jq ninja xvfb xauth libgl1-mesa-dri
       cd $APPVEYOR_BUILD_FOLDER
   - cmd: |
       choco install jq
@@ -254,7 +254,10 @@ test_script:
       rem ctest -C Release -VV
   - sh: |
       cd build_release
-      ctest -C Release -VV
+      COIN_GLXGLUE_NO_PBUFFERS=1 \
+      COIN_GLX_PIXMAP_DIRECT_RENDERING=1 LIBGL_ALWAYS_SOFTWARE=1 \
+        xvfb-run -a --server-args="-screen 0 1280x1024x24 -nolisten tcp -noreset -extension MIT-SHM" \
+          ctest -C Release -VV
 
 notifications:
   - provider: Email
