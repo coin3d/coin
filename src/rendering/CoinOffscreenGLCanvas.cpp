@@ -328,6 +328,7 @@ cc_glglue_win32_updateHDCBitmap(this->context);
 void
 CoinOffscreenGLCanvas::readPixels(uint8_t * dst,
                                   const SbVec2s & vpdims,
+                                  unsigned int dstrowsize,
                                   unsigned int nrcomponents) const
 {
   glPushAttrib(GL_ALL_ATTRIB_BITS);
@@ -341,7 +342,7 @@ CoinOffscreenGLCanvas::readPixels(uint8_t * dst,
 
   glPixelStorei(GL_PACK_SWAP_BYTES, 0);
   glPixelStorei(GL_PACK_LSB_FIRST, 0);
-  glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_PACK_ROW_LENGTH, (GLint)dstrowsize);
   glPixelStorei(GL_PACK_SKIP_ROWS, 0);
   glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
 

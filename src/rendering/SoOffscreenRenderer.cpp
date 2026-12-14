@@ -939,7 +939,7 @@ SoOffscreenRendererP::renderFromBase(SoBase * base)
         const size_t tilerowbytes = size_t(vpsize[0]) * nrcomp;
         const size_t tileoffset = size_t(y) * glsize[1] * rowbytes +
                                   size_t(x) * glsize[0] * nrcomp;
-        this->glcanvas.readPixels(tile.get(), vpsize, nrcomp);
+        this->glcanvas.readPixels(tile.get(), vpsize, 0, nrcomp);
         for (int row = 0; row < vpsize[1]; ++row) {
           memcpy(this->buffer + tileoffset + size_t(row) * rowbytes,
                  tile.get() + size_t(row) * tilerowbytes, tilerowbytes);
@@ -1100,7 +1100,7 @@ SoOffscreenRenderer::getBuffer(void) const
     //fprintf(stderr,"reading pixels: %d %d\n", dims[0], dims[1]);
 
     PRIVATE(this)->glcanvas.activateGLContext();
-    PRIVATE(this)->glcanvas.readPixels(PRIVATE(this)->buffer, dims,
+    PRIVATE(this)->glcanvas.readPixels(PRIVATE(this)->buffer, dims, dims[0],
                                        (unsigned int) this->getComponents());
     PRIVATE(this)->glcanvas.deactivateGLContext();
     PRIVATE(this)->didreadbuffer = TRUE;
