@@ -41,4 +41,13 @@ if(COIN_BUILD_LEGACY_GL_RENDERER)
         SKIP_RETURN_CODE 77 LABELS "legacy-gl;offscreen" TIMEOUT 30)
     endforeach()
   endif()
+
+  add_executable(CoinCachedStateRestoreTest offscreen/CachedStateRestoreTest.cpp)
+  target_link_libraries(CoinCachedStateRestoreTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+  target_include_directories(CoinCachedStateRestoreTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  add_test(NAME CachedStateRestore COMMAND CoinCachedStateRestoreTest)
+  set_tests_properties(CachedStateRestore PROPERTIES
+    SKIP_RETURN_CODE 77 LABELS "legacy-gl;offscreen" TIMEOUT 30)
 endif()
