@@ -211,6 +211,8 @@ jobs:
 
           abidiff \
             --no-show-locs \
+            --leaf-changes-only \
+            --impacted-interfaces \
             --headers-dir1 "$GITHUB_WORKSPACE/install-abi-baseline/include" \
             --headers-dir2 "$GITHUB_WORKSPACE/install-abi-pr/include" \
             --suppressions "$GITHUB_WORKSPACE/abi-pr/.github/abi-suppressions.txt" \
@@ -238,6 +240,10 @@ jobs:
       #   8 = incompatible change
       #  12 = ABI change + incompatible change
       #
+      # In leaf-report mode the incompatible bit can also accompany virtual
+      # additions to a new type. The classifier therefore checks the visible
+      # leaf-type and interface summaries before deciding the verdict.
+      #
       # For Coin:
       #
       #   no changes       -> compatible
@@ -255,59 +261,9 @@ jobs:
 
           echo "abidiff status: $STATUS"
 
-          if [ "$STATUS" -eq 0 ]; then
-            echo "verdict=compatible" >> "$GITHUB_OUTPUT"
-            echo "summary=No ABI changes detected." >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Tool failure.
-          if [ $((STATUS & 1)) -ne 0 ]; then
-            echo "verdict=error" >> "$GITHUB_OUTPUT"
-            echo "summary=libabigail reported an error." >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Usage error.
-          if [ $((STATUS & 2)) -ne 0 ]; then
-            echo "verdict=error" >> "$GITHUB_OUTPUT"
-            echo "summary=abidiff was invoked incorrectly." >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Explicitly incompatible ABI.
-          if [ $((STATUS & 8)) -ne 0 ]; then
-            echo "verdict=incompatible" >> "$GITHUB_OUTPUT"
-            echo "summary=Incompatible ABI changes detected." >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # ABI changed, but libabigail could not prove incompatibility.
-          #
-          # We distinguish additions from modifications by looking at
-          # abidiff's change summaries.
-          if grep -Eq \
-            '^[[:space:]]*[0-9]+ (Removed|Changed)' \
-            abi-report.txt
-          then
-            echo "verdict=review" >> "$GITHUB_OUTPUT"
-            echo "summary=ABI changes require review." >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if grep -Eq \
-            '^[[:space:]]*[1-9][0-9]* Added' \
-            abi-report.txt
-          then
-            echo "verdict=additions" >> "$GITHUB_OUTPUT"
-            echo "summary=Only ABI additions were detected." >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Fail safe: if libabigail says the ABI changed but we cannot
-          # classify the change, don't silently accept it.
-          echo "verdict=review" >> "$GITHUB_OUTPUT"
-          echo "summary=ABI changed; manual review required." >> "$GITHUB_OUTPUT"
+          "$GITHUB_WORKSPACE/abi-pr/.github/scripts/test-classify-abi-report.sh"
+          "$GITHUB_WORKSPACE/abi-pr/.github/scripts/classify-abi-report.sh" \
+            "$STATUS" abi-report.txt >> "$GITHUB_OUTPUT"
 
       # ---------------------------------------------------------------
       # 11. Create a compact report for the PR comment
