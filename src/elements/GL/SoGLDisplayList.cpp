@@ -81,6 +81,26 @@ class SoGLDisplayListP {
 
 #define PRIVATE(obj) obj->pimpl
 
+// All display lists are called through here.
+static void
+call_display_list(const SoGLDisplayListP * thisp, int index)
+{
+  glCallList((GLuint) (thisp->firstindex + index));
+
+  // AMD's OpenGL driver for Windows loses track of glEnable() switches set by
+  // a display list: if the list ended by switching lighting off, the next
+  // glEnable(GL_LIGHTING) outside it has no effect, and the next object is
+  // drawn without lighting. The same goes for culling, blending, textures,
+  // clip planes and the other switches, in both directions. Saving and
+  // restoring the switches makes the driver look at them again. Seen with
+  // driver 26.11.2 (OpenGL 4.6.0) on a Radeon RX 6700 XT.
+  const cc_glglue * glw = cc_glglue_instance(thisp->context);
+  if (glw->vendor_is_ati) {
+    glPushAttrib(GL_ENABLE_BIT);
+    glPopAttrib();
+  }
+}
+
 // *************************************************************************
 
 /*!
@@ -269,7 +289,7 @@ SoGLDisplayList::close(SoState * COIN_UNUSED_ARG(state))
                          "to store full display list. Expect flaws in "
                          "rendering.");
     }
-    glCallList((GLuint) (PRIVATE(this)->firstindex + PRIVATE(this)->openindex));
+    call_display_list(PRIVATE(this), PRIVATE(this)->openindex);
   }
   else {
     const cc_glglue * glw = cc_glglue_instance(PRIVATE(this)->context);
@@ -291,7 +311,7 @@ void
 SoGLDisplayList::call(SoState * state, int index)
 {
   if (PRIVATE(this)->type == DISPLAY_LIST) {
-    glCallList((GLuint) (PRIVATE(this)->firstindex + index));
+    call_display_list(PRIVATE(this), index);
   }
   else {
     assert(PRIVATE(this)->type == TEXTURE_OBJECT);
