@@ -4580,7 +4580,7 @@ cc_glglue_context_max_dimensions(unsigned int * width, unsigned int * height)
   void * ctx;
   SbBool ok;
   const char * vendor;
-  GLint size[2];
+  GLint size[2] = { 0, 0 };
   static SbBool cached = FALSE;
   static unsigned int dim[2] = { 0, 0 };
 
@@ -4617,7 +4617,7 @@ cc_glglue_context_max_dimensions(unsigned int * width, unsigned int * height)
   }
 
   vendor = (const char *)glGetString(GL_VENDOR);
-  if (strcmp(vendor, "NVIDIA Corporation") == 0) {
+  if (vendor && strcmp(vendor, "NVIDIA Corporation") == 0) {
 
     /* NVIDIA seems to have a bug where max render size is limited
        by desktop resolution (at least for their Linux X11

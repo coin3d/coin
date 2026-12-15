@@ -190,6 +190,7 @@
   \li \ref COIN_DEBUG_FLATTEN_NODEKITS_ON_WRITE
   \li \ref COIN_DEBUG_FONTSUPPORT
   \li \ref COIN_DEBUG_GLGLUE
+  \li \ref COIN_DEBUG_GLX_PBUFFER
   \li \ref COIN_DEBUG_GLRENDER_TRAVERSAL
   \li \ref COIN_DEBUG_GLUNURBSSURFACE
   \li \ref COIN_DEBUG_GLU_INFO
@@ -386,6 +387,7 @@ EnvironmentVariable COIN_DEBUG_EXTRA;
 EnvironmentVariable COIN_DEBUG_FLATTEN_NODEKITS_ON_WRITE;
 EnvironmentVariable COIN_DEBUG_FONTSUPPORT;
 EnvironmentVariable COIN_DEBUG_GLGLUE;
+EnvironmentVariable COIN_DEBUG_GLX_PBUFFER;
 EnvironmentVariable COIN_DEBUG_GLRENDER_TRAVERSAL;
 EnvironmentVariable COIN_DEBUG_GLUNURBSSURFACE;
 EnvironmentVariable COIN_DEBUG_GLU_INFO;
@@ -1442,6 +1444,16 @@ EnvironmentVariable WINDIR;
   If this environment variable is set to a value &gt; 0, make the wrapper
   initialization spit out lots of info about the underlying OpenGL
   implementation.
+
+  \ingroup coin_envvars
+*/
+
+/*!
+  \var EnvironmentVariable COIN_DEBUG_GLX_PBUFFER
+
+  Set to 1 to log GLX pbuffer configuration, context creation and activation,
+  including asynchronous X11 errors. This diagnostic synchronizes with the
+  X server around the probed calls and is disabled by default.
 
   \ingroup coin_envvars
 */

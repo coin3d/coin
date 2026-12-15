@@ -117,6 +117,9 @@ SbBool glxglue_context_pbuffer_max(void * ctx, unsigned int * lims) { assert(FAL
 
 #include <GL/glx.h>
 
+#include <atomic>
+#include <mutex>
+
 /*
  * This is the cleanup part of the X11/Xmd.h conflict fix hack set up
  * above.  2003-06-25 larsa
@@ -662,37 +665,23 @@ glxglue_contextdata_cleanup(struct glxglue_contextdata * ctx)
 static SbBool
 glxglue_context_create_software(struct glxglue_contextdata * context)
 {
-  /* Note that the value of the last argument of glXCreateContext()
-      was "False" on purpose, as the man pages where saying:
-
-          [...] direct rendering contexts [...] may be unable to
-          render to GLX pixmaps [...]
-
-     However, it still mentions:
-
-          It may not be possible to render to a GLX pixmap with a 
-	  direct rendering context.
-
-     But in for example in RHEL8 indirect rendering has been disabled
-     following X.Org Secutiry Advisory:
-     https://www.x.org/wiki/Development/Security/Advisory-2014-12-09/
-
-     This argument can now be forced to a specific value by using the
-     environment variable COIN_GLX_PIXMAP_DIRECT_RENDERING
-     */
-
-  static Bool direct_rendering = False;
-  static int check_direct = -1;
-
-  if (check_direct == -1) {
-    check_direct = 0;
-    const char * env = coin_getenv("COIN_GLX_PIXMAP_DIRECT_RENDERING");
-    direct_rendering = env && strtol(env, NULL, 10) >= 1 ? True : False;
-  }
-
+  // Respect the explicit override. Otherwise, follow the current GLX
+  // context, or prefer direct rendering on a local display when there is
+  // no current context. Indirect GLX may be disabled on local X servers.
+  const char * env = coin_getenv("COIN_GLX_PIXMAP_DIRECT_RENDERING");
   Display * display = glxglue_get_display(NULL);
+  const char * displayname = DisplayString(display);
+  const GLXContext current = glXGetCurrentContext();
+  const Bool direct = env ? (strtol(env, NULL, 10) >= 1)
+    : current && glXGetCurrentDisplay() == display ? glXIsDirect(display, current)
+    : (displayname[0] == ':' || strncmp(displayname, "unix:", 5) == 0);
+  if (coin_glglue_debug()) {
+    cc_debugerror_postinfo("glxglue_context_create_software",
+                           "Requesting a %s GLX pixmap context on %s.",
+                           direct ? "direct" : "indirect", displayname);
+  }
   context->glxcontext = glXCreateContext(display, context->visinfo, 0,
-                                         direct_rendering);
+                                         direct);
 
   if (context->glxcontext == NULL) {
     cc_debugerror_postwarning("glxglue_context_create_software",
@@ -761,6 +750,83 @@ glxglue_glXCreatePbuffer(Display * dpy, COIN_GLXFBConfig config, int width, int 
   return glxglue_glXCreateGLXPbufferSGIX(dpy, config, width, height, sgix_attrs);
 }
 
+namespace {
+
+bool glxglue_debug_pbuffer()
+{
+  const char * env = coin_getenv("COIN_DEBUG_GLX_PBUFFER");
+  return env && strtol(env, NULL, 10) > 0;
+}
+
+struct PbufferXError {
+  Display * display;
+  unsigned long firstserial;
+  unsigned int count;
+  XErrorEvent first;
+};
+
+thread_local PbufferXError * pbuffer_error = NULL;
+std::mutex pbuffer_error_mutex;
+std::atomic<XErrorHandler> previous_x_error_handler{nullptr};
+
+int
+glxglue_capture_pbuffer_error(Display * display, XErrorEvent * error)
+{
+  auto * probe = pbuffer_error;
+  if (probe && probe->display == display &&
+      error->serial - probe->firstserial < NextRequest(display) - probe->firstserial) {
+    if (probe->count++ == 0) probe->first = *error;
+    return 0;
+  }
+  const auto previous = previous_x_error_handler.load();
+  return previous ? previous(display, error) : 0;
+}
+
+template <typename Call>
+auto glxglue_debug_pbuffer_call(Display * display, const char * name, Call call)
+  -> decltype(call())
+{
+  if (!glxglue_debug_pbuffer()) return call();
+
+  // Xlib delivers errors asynchronously and uses a process-wide handler.
+  // Restrict the probe to this display, thread, and request sequence.
+  PbufferXError probe{display, 0, 0, {}};
+  const auto result = [&]() {
+    const std::lock_guard<std::mutex> lock(pbuffer_error_mutex);
+    XLockDisplay(display);
+    XSync(display, False);
+    probe.firstserial = NextRequest(display);
+    pbuffer_error = &probe;
+    const auto previous = XSetErrorHandler(glxglue_capture_pbuffer_error);
+    previous_x_error_handler.store(previous);
+    const auto value = call();
+    XSync(display, False);
+    XSetErrorHandler(previous);
+    pbuffer_error = NULL;
+    XUnlockDisplay(display);
+    return value;
+  }();
+
+  if (probe.count) {
+    char text[256];
+    XGetErrorText(display, probe.first.error_code, text, sizeof(text));
+    cc_debugerror_postinfo("GLX pbuffer",
+                           "%s returned %s; %u X11 error(s), first: %s "
+                           "(code %u, request %u.%u, resource 0x%lx, serial %lu).",
+                           name, result ? "success" : "failure", probe.count, text,
+                           unsigned(probe.first.error_code), unsigned(probe.first.request_code),
+                           unsigned(probe.first.minor_code), probe.first.resourceid,
+                           probe.first.serial);
+  }
+  else {
+    cc_debugerror_postinfo("GLX pbuffer", "%s returned %s with no X11 error.",
+                           name, result ? "success" : "failure");
+  }
+  return result;
+}
+
+} // namespace
+
 static SbBool
 glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
 {
@@ -810,6 +876,7 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
   fbc = glxglue_glXChooseFBConfig(dpy, DefaultScreen(dpy), attrs, &fbc_cnt);
   assert(fbc_cnt >= 0);
   if ((fbc_cnt == 0) || (fbc == NULL)) {
+    if (fbc) XFree(fbc);
     /* FIXME: we have had reports of this hitting. Is it possible to
        improve the selection technique so we can be absolutely sure no
        usable fb-config is available, e.g. by iterating over all
@@ -819,9 +886,27 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
     return FALSE;
   }
 
-  pb = glxglue_glXCreatePbuffer(dpy, fbc[0], context->width, context->height);
+  if (glxglue_debug_pbuffer()) {
+    int configid = -1, drawabletype = -1, rendertype = -1;
+    if (glxglue_glXGetFBConfigAttrib) {
+      glxglue_glXGetFBConfigAttrib(dpy, fbc[0], GLX_FBCONFIG_ID, &configid);
+      glxglue_glXGetFBConfigAttrib(dpy, fbc[0], GLX_DRAWABLE_TYPE, &drawabletype);
+      glxglue_glXGetFBConfigAttrib(dpy, fbc[0], GLX_RENDER_TYPE, &rendertype);
+    }
+    cc_debugerror_postinfo("GLX pbuffer",
+                           "display=%s screen=%d size=%u x %u config=%d (%d candidates) "
+                           "drawable mask=0x%x render mask=0x%x",
+                           DisplayString(dpy), DefaultScreen(dpy), context->width,
+                           context->height, configid, fbc_cnt,
+                           unsigned(drawabletype), unsigned(rendertype));
+  }
+
+  pb = glxglue_debug_pbuffer_call(dpy, "glXCreatePbuffer", [&]() {
+    return glxglue_glXCreatePbuffer(dpy, fbc[0], context->width, context->height);
+  });
 
   if (pb == 0) {
+    XFree(fbc);
     cc_debugerror_postwarning("glxglue_context_create_pbuffer",
                               "glXCreatePbuffer(..., ..., %d, %d) failed",
                               context->width, context->height);
@@ -830,8 +915,9 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
 
   /* direct rendering graphic context creation == Hardware use */
 
-  context->glxcontext = glxglue_glXCreateNewContext(dpy, fbc[0],
-                                                    GLX_RGBA_TYPE, NULL, TRUE);
+  context->glxcontext = glxglue_debug_pbuffer_call(dpy, "glXCreateNewContext", [&]() {
+    return glxglue_glXCreateNewContext(dpy, fbc[0], GLX_RGBA_TYPE, NULL, TRUE);
+  });
 
   /* must store this before freeing the array */
   context->fbconfig = fbc[0];
@@ -840,6 +926,7 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
   XFree(fbc);
 
   if (context->glxcontext == NULL) {
+    glxglue_glXDestroyPbuffer(dpy, pb);
     cc_debugerror_postwarning("glxglue_context_create_pbuffer",
                               "Couldn't create GLX context.");
     return FALSE;
@@ -849,6 +936,11 @@ glxglue_context_create_pbuffer(struct glxglue_contextdata * context)
     cc_debugerror_postinfo("glxglue_context_create_pbuffer",
                            "made new pbuffer offscreen context == %p",
                            context->glxcontext);
+  }
+  if (glxglue_debug_pbuffer()) {
+    cc_debugerror_postinfo("GLX pbuffer", "drawable=0x%lx context=%p actual mode=%s",
+                           pb, static_cast<void *>(context->glxcontext),
+                           glXIsDirect(dpy, context->glxcontext) ? "direct" : "indirect");
   }
 
   /* assign our pbuffer to glxpixmap */
@@ -917,9 +1009,9 @@ glxglue_context_create_offscreen(unsigned int width, unsigned int height)
 
   if (!pbuffer) { return swctx; }
 
-  /* attempt to make a pbuffer, to make sure the system is actually
-     set up with that capability (just having the GLX methods
-     available doesn't really prove it) */
+  /* Verify that the pbuffer context can be made current before caching
+     the pbuffer backend. Some drivers create it successfully but reject
+     activation. Keep the working pixmap backend in that case. */
 
   pbctx = glxglue_contextdata_init(width, height);
   if (pbctx == NULL) { return swctx; }
@@ -931,8 +1023,13 @@ glxglue_context_create_offscreen(unsigned int width, unsigned int height)
     return swctx;
   }
 
-  /* pbuffers are really supported, kill the software offscreen
-     context and use the pbuffer-enabled one */
+  if (!glxglue_context_make_current(pbctx)) {
+    cc_debugerror_postwarning("glxglue_context_create_offscreen",
+                              "Could not activate the GLX pbuffer. Using GLX pixmaps for offscreen rendering.");
+    glxglue_contextdata_cleanup(pbctx);
+    return swctx;
+  }
+  glxglue_context_reinstate_previous(pbctx);
 
   glxglue_contextdata_cleanup(swctx);
 
@@ -967,7 +1064,14 @@ glxglue_context_make_current(void * ctx)
   }
 
   Display * display = glxglue_get_display(NULL);
-  r = glXMakeCurrent(display, context->glxpixmap, context->glxcontext);
+  if (context->pbuffer) {
+    r = glxglue_debug_pbuffer_call(display, "glXMakeCurrent (pbuffer)", [&]() {
+      return glXMakeCurrent(display, context->glxpixmap, context->glxcontext);
+    });
+  }
+  else {
+    r = glXMakeCurrent(display, context->glxpixmap, context->glxcontext);
+  }
 
   if (coin_glglue_debug()) {
     cc_debugerror_postinfo("glxglue_make_context_current",
