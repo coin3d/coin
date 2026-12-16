@@ -50,7 +50,6 @@
 #include <Inventor/SbViewVolume.h>
 #include <Inventor/SbDPRotation.h>
 #include <Inventor/SbDPLine.h>
-#include <Inventor/SbLine.h>
 #include <Inventor/SbDPMatrix.h>
 #include <Inventor/SbPlane.h>
 #include <Inventor/SbBox2f.h>
@@ -609,20 +608,22 @@ SbDPViewVolume::getWorldToScreenScale(const SbVec3d& worldCenter,
     // which is then used to define the sphere tangent line.
     SbVec3d ppp = this->projPoint + 
       this->llf + center_scr[0] * rightvec + center_scr[1] * upvec;
-    SbLine tl(dp_to_sbvec3f(this->getProjectionPoint()), dp_to_sbvec3f(ppp));
+    // Stays in double: in float, a point far from the origin rounds by
+    // more than a small radius, and the radius comes out as zero.
+    SbDPLine tl(this->getProjectionPoint(), ppp);
 
     // Define the plane which is cutting the sphere in half and is normal
     // to the camera direction.
     SbVec3d sphere_camera_vec = worldCenter - this->getProjectionPoint();
-    SbPlane p = SbPlane(dp_to_sbvec3f(sphere_camera_vec), dp_to_sbvec3f(worldCenter));
+    SbDPPlane p = SbDPPlane(sphere_camera_vec, worldCenter);
 
     // Find tangent point of sphere.
-    SbVec3f tangentpt;
+    SbVec3d tangentpt;
     if (p.intersect(tl, tangentpt) == FALSE) assert(false);
 
     // Return radius (which is equal to the scale factor, since we're
     // dealing with a unit sphere).
-    return (dp_to_sbvec3d(tangentpt) - worldCenter).length();
+    return (tangentpt - worldCenter).length();
   }
 }
 
