@@ -229,6 +229,7 @@
 #include <Inventor/actions/SoHandleEventAction.h>
 #include <Inventor/actions/SoRayPickAction.h>
 #include <Inventor/actions/SoGetMatrixAction.h>
+#include <Inventor/SbDPMatrix.h>
 #include <Inventor/events/SoMouseButtonEvent.h>
 #include <Inventor/events/SoLocation2Event.h>
 #include <Inventor/events/SoKeyboardEvent.h>
@@ -1799,8 +1800,25 @@ SoDragger::transferMotion(SoDragger * child)
 {
   SbMatrix childmatrix = child->getMotionMatrix();
   child->setMotionMatrix(SbMatrix::identity());
-  child->transformMatrixLocalToWorld(childmatrix, childmatrix);
-  this->transformMatrixWorldToLocal(childmatrix, childmatrix);
+
+  // The same as transformMatrixLocalToWorld() on the child followed by
+  // transformMatrixWorldToLocal() on this dragger, but in double. Far
+  // from the origin the world matrices hold a large translation, and in
+  // float the motion, carried through world space, rounds away. In
+  // double the translation the two matrices share cancels. Each matrix
+  // was still made in float, so where their offsets were rounded
+  // differently, a turning motion can still be off by that rounding.
+  // Where a world matrix is singular (a scale of 0), SbDPMatrix::inverse()
+  // returns it unchanged, while SoGetMatrixAction built its own inverse;
+  // neither gives a usable motion there.
+  const SbDPMatrix childtoworld(child->getLocalToWorldMatrix());
+  const SbDPMatrix thistoworld(this->getLocalToWorldMatrix());
+  SbDPMatrix motion(childmatrix);
+  motion.multRight(childtoworld);
+  motion.multLeft(childtoworld.inverse());
+  motion.multRight(thistoworld.inverse());
+  motion.multLeft(thistoworld);
+  childmatrix = SbMatrix(motion);
 
   SbMatrix matrix = this->getStartMotionMatrix();
   matrix.multLeft(childmatrix);
@@ -1996,4 +2014,88 @@ SoDragger::updateDraggerCache(const SoPath * path)
 }
 
 #undef PRIVATE
+
+#ifdef COIN_TEST_SUITE
+
+#include <Inventor/SbRotation.h>
+#include <Inventor/SoPath.h>
+#include <Inventor/draggers/SoTranslate1Dragger.h>
+#include <Inventor/nodes/SoRotation.h>
+#include <Inventor/nodes/SoSeparator.h>
+#include <Inventor/nodes/SoTranslation.h>
+#include <sstream>
+
+namespace {
+  // Lets the test set a dragger's path the way handleEvent() does. A
+  // pointer to the protected member, taken through a derived class, may
+  // be called on any SoDragger.
+  class SoDraggerCacheAccess : public SoDragger {
+  public:
+    typedef void (SoDragger::*CacheFunction)(const SoPath *);
+    static CacheFunction cacheFunction(void) { return &SoDraggerCacheAccess::updateDraggerCache; }
+    typedef void (SoDragger::*TransferFunction)(SoDragger *);
+    static TransferFunction transferFunction(void) { return &SoDraggerCacheAccess::transferMotion; }
+  };
+}
+
+// A child dragger's motion carried to its parent far from the origin:
+// the child sits turned 90 degrees in the parent's space, and its motion
+// ends up along the axis that holds the large offset.
+BOOST_AUTO_TEST_CASE(transfer_motion_far_from_origin)
+{
+  const SoDraggerCacheAccess::CacheFunction setpath = SoDraggerCacheAccess::cacheFunction();
+  const SoDraggerCacheAccess::TransferFunction transfer = SoDraggerCacheAccess::transferFunction();
+  const double offsets[] = { 0.0, 1.024e6, 4.096e9 };
+
+  for (double offset : offsets) {
+    SoSeparator * root = new SoSeparator;
+    root->ref();
+    SoTranslation * far = new SoTranslation;
+    far->translation.setValue(float(offset), 0.0f, 0.0f);
+    SoTranslate1Dragger * parent = new SoTranslate1Dragger;
+    SoRotation * turn = new SoRotation;
+    turn->rotation.setValue(SbVec3f(0.0f, 0.0f, 1.0f), 1.5707963f);
+    SoTranslate1Dragger * child = new SoTranslate1Dragger;
+    root->addChild(far);
+    root->addChild(parent);
+    root->addChild(turn);
+    root->addChild(child);
+
+    SoPath * parentpath = new SoPath(root);
+    parentpath->ref();
+    parentpath->append(1);
+    SoPath * childpath = new SoPath(root);
+    childpath->ref();
+    childpath->append(3);
+    (parent->*setpath)(parentpath);
+    (child->*setpath)(childpath);
+    parent->saveStartParameters();
+
+    SbMatrix motion;
+    motion.setTranslate(SbVec3f(0.0f, 10.0f, 0.0f));
+    static_cast<SoDragger *>(child)->setMotionMatrix(motion);
+    (parent->*transfer)(child);
+
+    SbVec3f expected;
+    turn->rotation.getValue().multVec(SbVec3f(0.0f, 10.0f, 0.0f), expected);
+    SbVec3f t, s;
+    SbRotation r, so;
+    parent->getMotionMatrix().getTransform(t, r, s, so);
+    const float error = (t - expected).length();
+    std::ostringstream msg;
+    msg << "offset " << offset << " parent moved (" << t[0] << "," << t[1] << "," << t[2]
+        << ") expected (" << expected[0] << "," << expected[1] << "," << expected[2]
+        << ") error " << error;
+    BOOST_CHECK_MESSAGE(error <= 1e-3f, msg.str());
+
+    childpath->unref();
+    parentpath->unref();
+    // the draggers' caches hold paths that hold root: break the cycle
+    root->removeAllChildren();
+    root->unref();
+  }
+}
+
+#endif // COIN_TEST_SUITE
+
 #endif // HAVE_DRAGGERS
