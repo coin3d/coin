@@ -992,6 +992,7 @@ SbViewVolume::getPlaneRectangle(const float distance, SbVec3f & lowerleft,
 
 #include <Inventor/SbBox3f.h>
 #include <cfloat>
+#include <cmath>
 
 BOOST_AUTO_TEST_CASE(intersect_ortho)
 {
@@ -1067,6 +1068,27 @@ BOOST_AUTO_TEST_CASE(intersect_perspective)
   COIN_TESTCASE_CHECK_FLOAT(isect.getMax()[0], 1.0f);
   COIN_TESTCASE_CHECK_FLOAT(isect.getMax()[1], 1.0f);
   COIN_TESTCASE_CHECK_FLOAT(isect.getMax()[2], 0.75f);
+}
+
+BOOST_AUTO_TEST_CASE(world_to_screen_scale_far_from_origin)
+{
+  // The same perspective view, once at the origin and once 4,096 km away
+  // (4.096e9 is an exact float). The scale must not depend on where the
+  // view is. In float the tangent point rounds onto the centre, and the
+  // scale came out as zero.
+  const float offsets[] = { 0.0f, 1.024e6f, 4.096e9f };
+  float scale[3];
+  for (int i = 0; i < 3; i++) {
+    SbViewVolume vv;
+    vv.perspective(0.785398f, 1.0f, 1.0f, 1000.0f);
+    vv.translateCamera(SbVec3f(offsets[i], 0.0f, 200.0f));
+    scale[i] = vv.getWorldToScreenScale(SbVec3f(offsets[i], 0.0f, 0.0f), 0.05f);
+  }
+  BOOST_CHECK_MESSAGE(scale[0] > 1.0f, "scale at the origin");
+  for (int i = 1; i < 3; i++) {
+    BOOST_CHECK_MESSAGE(std::fabs(scale[i] - scale[0]) <= 1e-5f * scale[0],
+                        "perspective world-to-screen scale changes far from the origin");
+  }
 }
 
 #endif // COIN_TEST_SUITE
