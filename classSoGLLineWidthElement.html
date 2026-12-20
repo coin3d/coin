@@ -292,7 +292,7 @@ Additional Inherited Members</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The <a class="el" href="classSoGLLineWidthElement.html" title="The SoGLLineWidthElement class changes the line width setting of the OpenGL render state.">SoGLLineWidthElement</a> class changes the line width setting of the OpenGL render state. </p>
 <p>Requests from the scene graph to change the line width when rendering OpenGL line primitives will be made through this element, which forwards it to the appropriate native OpenGL call.</p>
-<p>The Coin library does not place any bounds on the values of the line widths, but be aware that the range and granularity of what is valid line widths depends on the underlying OpenGL implementation. Application programmers using line primitives (typically through the <a class="el" href="classSoLineSet.html" title="The SoLineSet class is used to render and organize non-indexed polylines.">SoLineSet</a> or <a class="el" href="classSoIndexedLineSet.html" title="The SoIndexedLineSet class is used to render and otherwise represent indexed lines.">SoIndexedLineSet</a> nodes) should consider these boundary values. They can be acquired by running the following code from within a valid OpenGL context:</p>
+<p>The range and granularity of native line widths depend on the underlying OpenGL implementation. This element clamps the native GL state to that range while preserving the requested width in Coin's traversal state. The native limits can be queried in a valid GL context:</p>
 <div class="fragment"><div class="line"><a class="code hl_class" href="classSbList.html">GLfloat</a> bounds[2];</div>
 <div class="line"><a class="code hl_class" href="classSbList.html">glGetFloatv</a>(<a class="code hl_class" href="classSbList.html">GL_LINE_WIDTH_RANGE</a>, bounds);</div>
 <div class="line"><a class="code hl_class" href="classSbList.html">GLfloat</a> <a class="code hl_class" href="classSbList.html">granularity</a>[1];</div>
@@ -564,7 +564,7 @@ Additional Inherited Members</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoGLLineWidthElement.html">SoGLLineWidthElement</a></li>
-    <li class="footer">Generated on Sun Dec 20 2026 14:11:17 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Sun Dec 20 2026 14:46:35 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>

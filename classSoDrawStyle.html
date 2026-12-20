@@ -879,7 +879,7 @@ Rendering of Example Scenegraph</div></div>
       </table>
 </div><div class="memdoc">
 <p>Width in screen pixels of <a class="el" href="classSoLineSet.html" title="The SoLineSet class is used to render and organize non-indexed polylines.">SoLineSet</a> and <a class="el" href="classSoIndexedLineSet.html" title="The SoIndexedLineSet class is used to render and otherwise represent indexed lines.">SoIndexedLineSet</a> lines, and also of geometry border lines if setting the <a class="el" href="#ad2f93894213b15f03e99240cac5fbf3c">SoDrawStyle::style</a> to <a class="el" href="#ae0b3acb00d63b3a3969ea9f6e6b94e7ea71df3ec99cbd96a770640eb121140c4c">SoDrawStyle::LINES</a>.</p>
-<p>The valid range of line width settings varies according to which OpenGL implementation is used. For the purpose of not trying to set illegal values, the application programmer should at runtime check the valid range. How this can be accomplished is described in the class documentation of <a class="el" href="classSoGLLineWidthElement.html" title="The SoGLLineWidthElement class changes the line width setting of the OpenGL render state.">SoGLLineWidthElement</a>.</p>
+<p>The native OpenGL range varies by implementation. <a class="el" href="classSoLineSet.html" title="The SoLineSet class is used to render and organize non-indexed polylines.">SoLineSet</a> and <a class="el" href="classSoIndexedLineSet.html" title="The SoIndexedLineSet class is used to render and otherwise represent indexed lines.">SoIndexedLineSet</a> can exceed it for solid, unlit, untextured lines with an overall material and without a shader program. Each segment is expanded independently. Other lines still use the native range.</p>
 <p>Default value is <a class="el" href="classSbList.html#ab18cad4eb2d06030cd564917a8c331f4">0.0f</a>, which is a "tag" value which tells the rendering library to use the default setting. </p>
 
 </div>
@@ -926,7 +926,7 @@ Rendering of Example Scenegraph</div></div>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoDrawStyle.html">SoDrawStyle</a></li>
-    <li class="footer">Generated on Sun Dec 20 2026 14:11:16 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Sun Dec 20 2026 14:46:35 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
