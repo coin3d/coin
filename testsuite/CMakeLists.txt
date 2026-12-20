@@ -12,6 +12,7 @@ include(scene-texture-transparency/Tests.cmake)
 include(SbSmallMapTests.cmake)
 include(scene-texture-type/Tests.cmake)
 include(scene-texture-wrap/Tests.cmake)
+include(scene-texture-scene-policy/Tests.cmake)
 include(gl-context-maps/Tests.cmake)
 include(fonts/Tests.cmake)
 
