@@ -1,5 +1,6 @@
 var NAVTREEINDEX45 =
 {
+"classSoWWWAnchor.html#a27ef3223b6f7ce1396a6228121959818":[3,15,135,3],
 "classSoWWWAnchor.html#a2a4580c6e9b0c8fab426187220cdd189":[3,15,135,0],
 "classSoWWWAnchor.html#a2a4580c6e9b0c8fab426187220cdd189a32bf6285508c67925bc28e7a42943bac":[3,15,135,0,0],
 "classSoWWWAnchor.html#a2a4580c6e9b0c8fab426187220cdd189aec04d56e0e9fcf51b054b4310703b8b1":[3,15,135,0,1],
@@ -194,8 +195,8 @@ var NAVTREEINDEX45 =
 "error_8h_source.html":[6,0,1,0,3,1,1],
 "fifo_8h_source.html":[6,0,1,0,3,3,3],
 "files.html":[6,0],
-"functions.html":[5,3,0,0],
 "functions.html":[5,3,0],
+"functions.html":[5,3,0,0],
 "functions_b.html":[5,3,0,1],
 "functions_c.html":[5,3,0,2],
 "functions_d.html":[5,3,0,3],
@@ -248,6 +249,5 @@ var NAVTREEINDEX45 =
 "functions_func_q.html":[5,3,1,16],
 "functions_func_r.html":[5,3,1,17],
 "functions_func_s.html":[5,3,1,18],
-"functions_func_t.html":[5,3,1,19],
-"functions_func_u.html":[5,3,1,20]
+"functions_func_t.html":[5,3,1,19]
 };

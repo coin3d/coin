@@ -38050,6 +38050,13 @@
       <anchor>a1b387b407e09ecadfb86828f27f2aabf</anchor>
       <arglist>(void) const</arglist>
     </member>
+    <member kind="function">
+      <type>SbBool</type>
+      <name>hasReadError</name>
+      <anchorfile>classSoInput.html</anchorfile>
+      <anchor>a550a28a30fcd66f34deb5e301c7aec3e</anchor>
+      <arglist>(void) const</arglist>
+    </member>
     <member kind="function" virtualness="virtual">
       <type>virtual SbBool</type>
       <name>isBinary</name>

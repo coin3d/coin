@@ -1,5 +1,6 @@
 var NAVTREEINDEX27 =
 {
+"classSoNodeKitPath.html#a0409937d795db96449e75dd65fb1647f":[3,14,8,2],
 "classSoNodeKitPath.html#a06c0d0f1b89e8e8d353940682bd3ca78":[3,14,8,8],
 "classSoNodeKitPath.html#a0f2b9d6aff34f7fec50b5aebe27fe554":[3,14,8,1],
 "classSoNodeKitPath.html#a1c944ad83c395fb0cbb6c4248cbe663b":[3,14,8,3],
@@ -248,6 +249,5 @@ var NAVTREEINDEX27 =
 "classSoNurbsCurve.html#aa6873301ee7da4d7e61f8fc41c1ff117":[3,15,65,7],
 "classSoNurbsCurve.html#aa9daf0ffa65c3dffa271925a19a2766d":[3,15,65,8],
 "classSoNurbsCurve.html#ab5f8cdbc4023faa7edd812042e66d838":[3,15,65,2],
-"classSoNurbsCurve.html#aba42bb016762b862804d5ba3df5eb7c4":[3,15,65,12],
-"classSoNurbsCurve.html#aef273afe49547719243f3a7c5a51ac61":[3,15,65,6]
+"classSoNurbsCurve.html#aba42bb016762b862804d5ba3df5eb7c4":[3,15,65,12]
 };

@@ -1,5 +1,6 @@
 var NAVTREEINDEX41 =
 {
+"classSoVRMLCylinderSensor.html#ad6ebf0f8a809a933a35a05d27863f963":[3,23,13,5],
 "classSoVRMLCylinderSensor.html#af24c72833855c27d712de7470eedd880":[3,23,13,10],
 "classSoVRMLDirectionalLight.html":[3,23,14],
 "classSoVRMLDirectionalLight.html#a0383e2f042e0010df911e0cc4ff23595":[3,23,14,4],
@@ -248,6 +249,5 @@ var NAVTREEINDEX41 =
 "classSoVRMLLOD.html#ade96767c445a437fa67192982bee1efd":[3,23,25,22],
 "classSoVRMLLOD.html#aebe0ee531b183f9f57dfaea1b901a941":[3,23,25,24],
 "classSoVRMLLOD.html#af115205fe4774c8b8c279a6decea29bd":[3,23,25,7],
-"classSoVRMLLOD.html#af9e7c51dbb0497dc7bd69e94de3dfb2d":[3,23,25,29],
-"classSoVRMLLight.html":[5,0,794]
+"classSoVRMLLOD.html#af9e7c51dbb0497dc7bd69e94de3dfb2d":[3,23,25,29]
 };

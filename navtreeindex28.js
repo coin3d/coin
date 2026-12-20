@@ -1,5 +1,6 @@
 var NAVTREEINDEX28 =
 {
+"classSoNurbsCurve.html#aef273afe49547719243f3a7c5a51ac61":[3,15,65,6],
 "classSoNurbsP.html":[5,0,486],
 "classSoNurbsProfile.html":[3,15,66],
 "classSoNurbsProfile.html#a1e5cb855e47b5428b5dcc80068048756":[3,15,66,1],
@@ -248,6 +249,5 @@ var NAVTREEINDEX28 =
 "classSoPath.html#aac6700570d91a355b7efc91b8ea93f22":[3,11,21,9],
 "classSoPath.html#ab2bcfe7f9958ce1e1dd77ce136841cd7":[3,11,21,24],
 "classSoPath.html#ab4848beb2243ec5b8166c38835a1583a":[3,11,21,34],
-"classSoPath.html#abb68ff2080762ca7f329c4b256d78029":[3,11,21,17],
-"classSoPath.html#ac2c8ab31aaece572afc70082e52f81cd":[3,11,21,22]
+"classSoPath.html#abb68ff2080762ca7f329c4b256d78029":[3,11,21,17]
 };

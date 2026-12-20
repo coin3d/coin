@@ -33,6 +33,7 @@ var classSoInput =
     [ "getIVVersion", "classSoInput.html#a32a5e6eaf4969d8ada1e5daf2e059269", null ],
     [ "getLocationString", "classSoInput.html#a8ff842d89e6e787857a4fc17c2211b24", null ],
     [ "getNumBytesRead", "classSoInput.html#a1b387b407e09ecadfb86828f27f2aabf", null ],
+    [ "hasReadError", "classSoInput.html#a550a28a30fcd66f34deb5e301c7aec3e", null ],
     [ "initFile", "classSoInput.html#a6ac0fa29984e7206b9c903962f37f0f4", null ],
     [ "isBinary", "classSoInput.html#a457936a22ca9585314552bcdfb2564b8", null ],
     [ "isFileURL", "classSoInput.html#a40f74151ef9b1a11cd8989e223f8d607", null ],

@@ -1,5 +1,6 @@
 var NAVTREEINDEX31 =
 {
+"classSoRenderManager.html#a65757fbbaff373bec7d0b570b5876d7e":[5,0,540,64],
 "classSoRenderManager.html#a676b8a84239b9c426b057d6314908e23":[5,0,540,63],
 "classSoRenderManager.html#a6ce17404aa20fccf0bc6a64d9a3134d5":[5,0,540,48],
 "classSoRenderManager.html#a6f7392c101d2751bfc6fac8b295ec929":[5,0,540,35],
@@ -248,6 +249,5 @@ var NAVTREEINDEX31 =
 "classSoSFColor.html#a4c1593d5b0619f7873d92cf2457ca5a6":[3,10,52,6],
 "classSoSFColor.html#a4fffe05880bd9a5355745bfd36a175f4":[3,10,52,4],
 "classSoSFColor.html#a6fc5f1ec55c160a56769f174b96b93e1":[3,10,52,2],
-"classSoSFColor.html#ad7db855df524c013e3db0081afe92249":[3,10,52,1],
-"classSoSFColor.html#afcf64b0594f5d66f42b7071ed53f02d0":[3,10,52,5]
+"classSoSFColor.html#ad7db855df524c013e3db0081afe92249":[3,10,52,1]
 };

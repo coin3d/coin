@@ -1,5 +1,6 @@
 var NAVTREEINDEX26 =
 {
+"classSoMaterialBundle.html#a5825c6e4643fbe819e625657487e03ba":[3,2,1,2],
 "classSoMaterialBundle.html#a763e84e4ab3243e4ea630ea4cfb92c27":[3,2,1,1],
 "classSoMaterialBundle.html#afab2c71eb1bfb1500ecc3c0c8a34998b":[3,2,1,4],
 "classSoMatrixTransform.html":[3,15,59],
@@ -248,6 +249,5 @@ var NAVTREEINDEX26 =
 "classSoNodeKitListPart.html#af1f0f063fec383b29d0c1242645fb3df":[3,14,7,23],
 "classSoNodeKitListPart.html#af256da66f48442e61a8903ea83f494a2":[3,14,7,18],
 "classSoNodeKitListPart.html#afb6680be8c94fd93c6eadcd2b4046ed7":[3,14,7,10],
-"classSoNodeKitPath.html":[3,14,8],
-"classSoNodeKitPath.html#a0409937d795db96449e75dd65fb1647f":[3,14,8,2]
+"classSoNodeKitPath.html":[3,14,8]
 };

@@ -186,6 +186,8 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a8ff842d89e6e787857a4fc17c2211b24"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1b387b407e09ecadfb86828f27f2aabf" id="r_a1b387b407e09ecadfb86828f27f2aabf"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">virtual</a> size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1b387b407e09ecadfb86828f27f2aabf">getNumBytesRead</a> (<a class="el" href="classSbList.html">void</a>) <a class="el" href="classSbList.html">const</a></td></tr>
 <tr class="separator:a1b387b407e09ecadfb86828f27f2aabf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a550a28a30fcd66f34deb5e301c7aec3e" id="r_a550a28a30fcd66f34deb5e301c7aec3e"><td class="memItemLeft" align="right" valign="top">SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a550a28a30fcd66f34deb5e301c7aec3e">hasReadError</a> (<a class="el" href="classSbList.html">void</a>) <a class="el" href="classSbList.html">const</a></td></tr>
+<tr class="separator:a550a28a30fcd66f34deb5e301c7aec3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a457936a22ca9585314552bcdfb2564b8" id="r_a457936a22ca9585314552bcdfb2564b8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">virtual</a> SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a457936a22ca9585314552bcdfb2564b8">isBinary</a> (<a class="el" href="classSbList.html">void</a>)</td></tr>
 <tr class="separator:a457936a22ca9585314552bcdfb2564b8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a317cb5abf19f4497e03ad18ccfd04303" id="r_a317cb5abf19f4497e03ad18ccfd04303"><td class="memItemLeft" align="right" valign="top">SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a317cb5abf19f4497e03ad18ccfd04303">isFileVRML1</a> (<a class="el" href="classSbList.html">void</a>)</td></tr>
@@ -1056,7 +1058,7 @@ Static Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Returns <code>TRUE</code> if we are at the end of the current stream, otherwise <code>FALSE</code>. </p>
+<p>Returns <code>TRUE</code> if the current stream has stopped. Use <a class="el" href="#a550a28a30fcd66f34deb5e301c7aec3e">hasReadError()</a> to distinguish a read failure from ordinary end of file. </p>
 
 </div>
 </div>
@@ -1580,6 +1582,24 @@ Static Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 <p>Finds and returns the part of the given filename which is the directory path name. </p>
+
+</div>
+</div>
+<a id="a550a28a30fcd66f34deb5e301c7aec3e" name="a550a28a30fcd66f34deb5e301c7aec3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a550a28a30fcd66f34deb5e301c7aec3e">&#9670;&#160;</a></span>hasReadError()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">SbBool SoInput::hasReadError </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classSbList.html">void</a></td>          <td class="paramname"><span class="paramname"></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Returns TRUE if the current stream stopped because of a read failure. After <a class="el" href="#ae96f56efe2cd0e61e046ae976d46f6c5">read()</a> returns FALSE, use this to distinguish a failed stream from ordinary end of file. The flag is reset when the current stream is replaced. </p>
 
 </div>
 </div>
@@ -3035,7 +3055,7 @@ Static Protected Member Functions</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoInput.html">SoInput</a></li>
-    <li class="footer">Generated on Sun Dec 20 2026 12:42:44 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Sun Dec 20 2026 13:04:09 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>

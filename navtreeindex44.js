@@ -1,5 +1,6 @@
 var NAVTREEINDEX44 =
 {
+"classSoVRMLVertexShape.html#ac09f301ddf1b2c083d89852f3fec000d":[5,0,827,8],
 "classSoVRMLVertexShape.html#ad26f29ad789978575ad061a8a6c7b3e2":[5,0,827,21],
 "classSoVRMLVertexShape.html#ad7f2aa82c7420b14572b654f35d38e8e":[5,0,827,13],
 "classSoVRMLVertexShape.html#ae840f9b64433ed85ef747cf4f9706745":[5,0,827,0],
@@ -248,6 +249,5 @@ var NAVTREEINDEX44 =
 "classSoViewportRegionElement.html#aceca7f99fc8711891479079e20963db1":[3,6,108,2],
 "classSoViewportRegionElement.html#af11021d39847b8bfbe4f42e9033cc2d9":[3,6,108,6],
 "classSoWWWAnchor.html":[3,15,135],
-"classSoWWWAnchor.html#a12db930014d56bccc298ad1a687bdf2c":[3,15,135,10],
-"classSoWWWAnchor.html#a27ef3223b6f7ce1396a6228121959818":[3,15,135,3]
+"classSoWWWAnchor.html#a12db930014d56bccc298ad1a687bdf2c":[3,15,135,10]
 };

@@ -1,5 +1,6 @@
 var NAVTREEINDEX36 =
 {
+"classSoShuttle.html#ae64e4f126f5c061bccd7ccc7c76bdcdb":[3,15,96,2],
 "classSoShuttle.html#ae890aa8bc5fb24e2975bb0e4496b3596":[3,15,96,3],
 "classSoShuttle.html#aece1c9161cc2129fe4a3de271e88ff7f":[3,15,96,8],
 "classSoSimplifyAction.html":[5,0,669],
@@ -248,6 +249,5 @@ var NAVTREEINDEX36 =
 "classSoTextDetail.html":[3,4,9],
 "classSoTextDetail.html#a0e3b552237a0ea30516f6fbf3166eb00":[3,4,9,8],
 "classSoTextDetail.html#a27534e92a8879696519633b3ac15eedb":[3,4,9,3],
-"classSoTextDetail.html#a3691b78cee7a14315d1ede7438adef7d":[3,4,9,1],
-"classSoTextDetail.html#a434003745414c03fc319eb99d53801d0":[3,4,9,0]
+"classSoTextDetail.html#a3691b78cee7a14315d1ede7438adef7d":[3,4,9,1]
 };

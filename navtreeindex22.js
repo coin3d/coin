@@ -1,5 +1,6 @@
 var NAVTREEINDEX22 =
 {
+"classSoInterpolateVec3f.html#aee29b18e735f6b09b91da28046e2494d":[3,7,29,1],
 "classSoInterpolateVec3f.html#affb21b8a7a4abaa9d34f852cb9eab0d6":[3,7,29,2],
 "classSoInterpolateVec4f.html":[3,7,30],
 "classSoInterpolateVec4f.html#a09a936ea0f77af64740af6327405729a":[3,7,30,3],
@@ -248,6 +249,5 @@ var NAVTREEINDEX22 =
 "classSoLightKit.html#a63016b6c7080090276b8acb46380d552":[3,14,4,0],
 "classSoLightKit.html#a7bc119630cabf45e3de80a0f925664bb":[3,14,4,2],
 "classSoLightKit.html#afe6e6e1788ec3f473902b8848a993b59":[3,14,4,4],
-"classSoLightModel.html":[3,15,50],
-"classSoLightModel.html#a0b4754ad5dc44f6df678aa72c788edaa":[3,15,50,2]
+"classSoLightModel.html":[3,15,50]
 };

@@ -1,5 +1,6 @@
 var NAVTREEINDEX37 =
 {
+"classSoTextDetail.html#a434003745414c03fc319eb99d53801d0":[3,4,9,0],
 "classSoTextDetail.html#a70e4793aa6ec2f2f6c4f8b1cbcea1f64":[3,4,9,7],
 "classSoTextDetail.html#a73ebebb671faff9ca13b98208c25d1ee":[3,4,9,4],
 "classSoTextDetail.html#ad3c99a6b8153e9bb0ae41919f35917da":[3,4,9,9],
@@ -248,6 +249,5 @@ var NAVTREEINDEX37 =
 "classSoTextureCoordinateNormalMap.html#ac679d913e3a0bb86696b6d123fff77d2":[3,15,117,4],
 "classSoTextureCoordinateNormalMap.html#ae65c2028baa4c36d0ccc22a774639f2b":[3,15,117,1],
 "classSoTextureCoordinateNormalMap.html#afd46bc254594ecdda9877d8358140dfe":[3,15,117,6],
-"classSoTextureCoordinateObject.html":[3,15,118],
-"classSoTextureCoordinateObject.html#a0911a6422d92e9ad9e32303828747b8f":[3,15,118,5]
+"classSoTextureCoordinateObject.html":[3,15,118]
 };
