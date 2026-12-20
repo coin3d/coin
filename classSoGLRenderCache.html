@@ -129,6 +129,7 @@ $(function(){initNavTree('classSoGLRenderCache.html',''); initResizable(); });
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="classSoGLRenderCache-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">SoGLRenderCache Class Reference<div class="ingroups"><a class="el" href="group__coin__caches.html">Cache Classes</a></div></div></div>
@@ -188,6 +189,13 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a6d89e9e44ebb048684bb19af60e24215 inherit pub_methods_classSoCache"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1d52d8862edbda098a42a2196215b0a2 inherit pub_methods_classSoCache" id="r_a1d52d8862edbda098a42a2196215b0a2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">void</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSoCache.html#a1d52d8862edbda098a42a2196215b0a2">unref</a> (<a class="el" href="classSoState.html">SoState</a> *state=<a class="el" href="classSbList.html">NULL</a>)</td></tr>
 <tr class="separator:a1d52d8862edbda098a42a2196215b0a2 inherit pub_methods_classSoCache"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:ac1ce5720ba72a0f7f75778460036548f" id="r_ac1ce5720ba72a0f7f75778460036548f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">static</a> SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac1ce5720ba72a0f7f75778460036548f">getNestedCachingEnabled</a> (<a class="el" href="classSbList.html">void</a>)</td></tr>
+<tr class="separator:ac1ce5720ba72a0f7f75778460036548f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad2ce97683b9b690ce766584105d3c81e" id="r_ad2ce97683b9b690ce766584105d3c81e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">static</a> SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad2ce97683b9b690ce766584105d3c81e">setNestedCachingEnabled</a> (SbBool enabled)</td></tr>
+<tr class="separator:ad2ce97683b9b690ce766584105d3c81e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
@@ -356,6 +364,33 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ac1ce5720ba72a0f7f75778460036548f" name="ac1ce5720ba72a0f7f75778460036548f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac1ce5720ba72a0f7f75778460036548f">&#9670;&#160;</a></span>getNestedCachingEnabled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">SbBool SoGLRenderCache::getNestedCachingEnabled </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classSbList.html">void</a></td>          <td class="paramname"><span class="paramname"></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Returns the effective setting for nested render caching. Before the first <a class="el" href="#a33aa1f6480c71974e42bba21436dd204">call()</a>, this query does not lock the setting.</p>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#ad2ce97683b9b690ce766584105d3c81e">setNestedCachingEnabled()</a> </dd></dl>
+
+</div>
+</div>
 <a id="a1d27f728499c69df3197cad45f6eeb57" name="a1d27f728499c69df3197cad45f6eeb57"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1d27f728499c69df3197cad45f6eeb57">&#9670;&#160;</a></span>isValid()</h2>
 
@@ -405,6 +440,51 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ad2ce97683b9b690ce766584105d3c81e" name="ad2ce97683b9b690ce766584105d3c81e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad2ce97683b9b690ce766584105d3c81e">&#9670;&#160;</a></span>setNestedCachingEnabled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">SbBool SoGLRenderCache::setNestedCachingEnabled </td>
+          <td>(</td>
+          <td class="paramtype">SbBool</td>          <td class="paramname"><span class="paramname"><em>enabled</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Configures nested render caching for the entire process. An explicit setting takes precedence over <code>COIN_NESTED_CACHING</code>. Without either setting, nested caching is disabled.</p>
+<p>Returns TRUE if the setting was accepted. Once the first <a class="el" href="#a33aa1f6480c71974e42bba21436dd204">call()</a> begins executing a cached display list, subsequent setter calls return FALSE.</p>
+<p>Configure the setting during application initialization, before rendering starts. If the setting has already been locked, query the value Coin is using:</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;Inventor/SoDB.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Inventor/caches/SoGLRenderCache.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;cstdio&gt;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">void</span> <a class="code hl_class" href="classSbList.html">initializeCoin</a>()</div>
+<div class="line">{</div>
+<div class="line">  <a class="code hl_function" href="classSoDB.html#a970f42dfd362c33c69fa1869bfae72b5">SoDB::init</a>();</div>
+<div class="line">  <span class="keywordflow">if</span> (!<a class="code hl_function" href="#ad2ce97683b9b690ce766584105d3c81e">SoGLRenderCache::setNestedCachingEnabled</a>(TRUE)) {</div>
+<div class="line">    std::fprintf(<a class="code hl_class" href="classSbList.html">stderr</a>, <span class="stringliteral">&quot;Coin nested render caching is already locked %s.\n&quot;</span>,</div>
+<div class="line">                 <a class="code hl_function" href="#ac1ce5720ba72a0f7f75778460036548f">SoGLRenderCache::getNestedCachingEnabled</a>() ? <span class="stringliteral">&quot;on&quot;</span> : <span class="stringliteral">&quot;off&quot;</span>);</div>
+<div class="line">  }</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassSbList_html"><div class="ttname"><a href="classSbList.html">SbList</a></div><div class="ttdoc">The SbList class is a template container class for lists.</div><div class="ttdef"><b>Definition</b> SbList.h:74</div></div>
+<div class="ttc" id="aclassSoDB_html_a970f42dfd362c33c69fa1869bfae72b5"><div class="ttname"><a href="classSoDB.html#a970f42dfd362c33c69fa1869bfae72b5">SoDB::init</a></div><div class="ttdeci">static void init(void)</div><div class="ttdef"><b>Definition</b> SoDB.cpp:202</div></div>
+<div class="ttc" id="aclassSoGLRenderCache_html_ac1ce5720ba72a0f7f75778460036548f"><div class="ttname"><a href="#ac1ce5720ba72a0f7f75778460036548f">SoGLRenderCache::getNestedCachingEnabled</a></div><div class="ttdeci">static SbBool getNestedCachingEnabled(void)</div><div class="ttdef"><b>Definition</b> SoGLRenderCache.cpp:251</div></div>
+<div class="ttc" id="aclassSoGLRenderCache_html_ad2ce97683b9b690ce766584105d3c81e"><div class="ttname"><a href="#ad2ce97683b9b690ce766584105d3c81e">SoGLRenderCache::setNestedCachingEnabled</a></div><div class="ttdeci">static SbBool setNestedCachingEnabled(SbBool enabled)</div><div class="ttdef"><b>Definition</b> SoGLRenderCache.cpp:235</div></div>
+</div><!-- fragment --><dl class="section see"><dt>See also</dt><dd><a class="el" href="#ac1ce5720ba72a0f7f75778460036548f">getNestedCachingEnabled()</a> </dd></dl>
+
+</div>
+</div>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li><a class="el" href="SoGLRenderCache_8h_source.html">SoGLRenderCache.h</a></li>
 <li><b>SoGLRenderCache.cpp</b></li>
@@ -415,7 +495,7 @@ Protected Member Functions</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoGLRenderCache.html">SoGLRenderCache</a></li>
-    <li class="footer">Generated on Sun Dec 20 2026 13:54:41 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Sun Dec 20 2026 14:11:17 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
