@@ -78,6 +78,7 @@
 #include <Inventor/errors/SoDebugError.h>
 #include <Inventor/errors/SoReadError.h>
 #include <Inventor/fields/SoField.h>
+#include <Inventor/lists/SbPList.h>
 #include <Inventor/lists/SoBaseList.h>
 #include <Inventor/lists/SoFieldList.h>
 #include <Inventor/misc/SoProto.h>
@@ -93,6 +94,7 @@
 #include "tidbitsp.h"
 #include "io/SoInputP.h"
 #include "io/SoWriterefCounter.h"
+#include "misc/SoDBP.h"
 #include "coindefs.h"
 
 #ifdef HAVE_CONFIG_H
@@ -801,7 +803,15 @@ SoBase::startNotify(void)
   l.setLastType(SoNotRec::CONTAINER);
 
   SoDB::startNotify();
-  this->notify(&l);
+  try {
+    this->notify(&l);
+  }
+  catch (...) {
+    // Unwind this session without starting more sensor callbacks.
+    SoDBP::abortNotify();
+    throw;
+  }
+  // endNotify() consumes the session even if an immediate sensor throws.
   SoDB::endNotify();
 }
 
@@ -818,8 +828,10 @@ SoBase::notify(SoNotList * l)
 #endif // debug
 
   SoBase::PImpl::NotifyData notdata;
+  SbPList notified;
   notdata.list = l;
   notdata.thisp = this;
+  notdata.notified = &notified;
 
   cc_rbptree_traverse(&this->auditortree, (cc_rbptree_traversecb *)SoBase::PImpl::rbptree_notify_cb, &notdata);
 }
@@ -846,9 +858,10 @@ SoBase::addAuditor(void * const auditor, const SoNotRec::Type type)
   \sa addAuditor()
 */
 void
-SoBase::removeAuditor(void * const auditor, const SoNotRec::Type COIN_UNUSED_ARG(type))
+SoBase::removeAuditor(void * const auditor, const SoNotRec::Type type)
 {
-  cc_rbptree_remove(&this->auditortree, auditor);
+  const uintptr_t val = (uintptr_t)type;
+  cc_rbptree_remove_with_data(&this->auditortree, auditor, (void *)val);
 }
 
 
