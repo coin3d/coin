@@ -1118,6 +1118,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
 
+if(WIN32)
+  add_executable(CoinNestedWGLContextTest NestedWGLContextTest.cpp)
+  target_link_libraries(CoinNestedWGLContextTest Coin ${COIN_TARGET_LINK_LIBRARIES} psapi opengl32)
+  add_test(NAME NestedWGLContext COMMAND CoinNestedWGLContextTest)
+  set_tests_properties(NestedWGLContext PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endif()
+
 # SoVertexAttribute must release its lazily created VBO when it is destroyed.
 # Needs an offscreen OpenGL context; returns 77 (skipped) when none is available.
 if(WIN32)
