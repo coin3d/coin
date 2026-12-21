@@ -38,7 +38,7 @@ target_link_libraries(coin-example-capture PRIVATE
   Coin::Coin Quarter::Quarter Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
 
 # The projector example writes the Inventor scene shown in its reference page.
-set(projector_source "${CMAKE_CURRENT_SOURCE_DIR}/../../src/projectors/SbSphereSheetProjector.cpp")
+set(projector_source "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/projectors/SbSphereSheetProjector.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${projector_source}")
 file(READ "${projector_source}" projector)
 string(FIND "${projector}" "\\code" projector_start)

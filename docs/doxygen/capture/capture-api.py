@@ -186,7 +186,7 @@ def main():
     parser.add_argument("viewer", type=Path, help="Built coin-example-capture executable")
     parser.add_argument("output", type=Path, help="Directory for the reference PNGs")
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     viewer = args.viewer.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
 
