@@ -64,6 +64,8 @@ public:
   virtual void closeFile(void);
   SbBool finish(void);
   SbBool hasWriteError(void) const;
+  void setAtomicWrite(const SbBool enable);
+  SbBool isAtomicWriteEnabled(void) const;
 
   SbBool setCompression(const SbName & compmethod,
                         const float level = 0.5f);
