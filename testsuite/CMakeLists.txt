@@ -1006,6 +1006,11 @@ add_test(NAME LineDetails_assembler COMMAND CoinLineDetailTest assembler)
 
 include(texture3/Tests.cmake)
 
+add_executable(CoinTransformedSegmentTest TransformedSegmentTest.cpp)
+target_link_libraries(CoinTransformedSegmentTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+add_test(NAME TransformedSegment COMMAND CoinTransformedSegmentTest)
+set_tests_properties(TransformedSegment PROPERTIES TIMEOUT 60)
+
 # Keep count/callback/picking and each binding in separate processes. A short
 # polyline must not abort and hide failures in a different public action.
 function(add_line_contract shape layout binding source operation indices)
