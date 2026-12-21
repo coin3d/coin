@@ -4,6 +4,8 @@ Unreleased:
     Set COIN_FORCE_FONTCONFIG_ON=1 to use Fontconfig instead, if available.
     Other platforms still use Fontconfig when available.
 * bugfixes:
+  - Nested render caching can now be enabled programmatically at start up by
+    SoGLRenderCache::setNestedCachingEnabled(TRUE) (#567).
   - Rendering of wide solid lines beyond the native OpenGL limit is now
     supported (#839).
   - Document cc_rbptree ownership: clients must initialize independent trees
