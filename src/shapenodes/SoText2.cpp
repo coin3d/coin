@@ -682,7 +682,8 @@ SoText2::rayPick(SoRayPickAction * action)
 
     // find the character
     int charidx = -1;
-    int strlength = this->string[stringidx].getLength();
+    // The glyph cache stores one position per decoded Unicode character.
+    const int strlength = PRIVATE(this)->layout().positions[stringidx].getLength();
     int32_t minx, miny, maxx, maxy;
     PRIVATE(this)->layout().bbox.getBounds(minx, miny, maxx, maxy);
     float bbwidth = float(double(maxx) - double(minx));

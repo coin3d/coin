@@ -1101,6 +1101,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()
 
+# Character indices are decoded Unicode indices, independently of camera fitting.
+add_executable(CoinSoText2Utf8PickingTest SoText2Utf8PickingTest.cpp)
+target_link_libraries(CoinSoText2Utf8PickingTest PRIVATE Coin)
+add_test(NAME SoText2Utf8Picking COMMAND CoinSoText2Utf8PickingTest)
+add_test(NAME SoText2Utf8PickingBuiltin COMMAND CoinSoText2Utf8PickingTest)
+set_tests_properties(SoText2Utf8PickingBuiltin PROPERTIES ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1")
+
 # SoVertexAttribute must release its lazily created VBO when it is destroyed.
 # Needs an offscreen OpenGL context; returns 77 (skipped) when none is available.
 if(WIN32)
