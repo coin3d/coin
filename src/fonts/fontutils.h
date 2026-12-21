@@ -54,6 +54,8 @@ inline float coin_font_normalize_angle(float angle)
 
 inline unsigned int coin_font_default_character(uint32_t character, unsigned int maximum)
 {
+  // A missing non-breaking space still has whitespace geometry and advance.
+  if (character == 0x00a0u) return unsigned(' ');
   return character <= maximum ? character : unsigned('?');
 }
 inline float coin_font_normalize_complexity(float complexity)
