@@ -251,6 +251,7 @@
 #include <Inventor/SoOutput.h>
 #include <Inventor/errors/SoDebugError.h>
 #include <Inventor/errors/SoReadError.h>
+#include <Inventor/fields/SoMFNode.h>
 #include <Inventor/fields/SoSubField.h>
 
 #include "threads/threadsutilp.h"
@@ -577,12 +578,15 @@ SoMField::writeValue(SoOutput * out) const
   const int count = this->getNum();
   if ((count > 1) || (count == 0)) out->write("[ ");
 
+  const SbBool nodefield = this->isOfType(SoMFNode::getClassTypeId());
   out->incrementIndent();
 
   for (int i=0; i < count; i++) {
     this->write1Value(out, i);
 
     if (i != count-1) {
+      // A comma is legal in a DEF name. End the node token before the separator.
+      if (nodefield) out->write(' ');
       if (((i+1) % this->getNumValuesPerLine()) == 0) {
         out->write(",\n");
         out->indent();

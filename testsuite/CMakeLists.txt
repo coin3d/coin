@@ -1065,6 +1065,11 @@ foreach(shape lineset indexed)
   endforeach()
 endforeach()
 
+add_executable(CoinSharedNodeWriterTest SharedNodeWriterTest.cpp)
+target_link_libraries(CoinSharedNodeWriterTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+add_test(NAME SharedNodeWriter COMMAND CoinSharedNodeWriterTest)
+set_tests_properties(SharedNodeWriter PROPERTIES TIMEOUT 60)
+
 # Offscreen text must contribute bounds before camera fitting.
 add_executable(CoinSoText2BoundsTest SoText2BoundsTest.cpp)
 target_link_libraries(CoinSoText2BoundsTest PRIVATE Coin)
