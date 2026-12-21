@@ -11,7 +11,7 @@ foreach(texture3_case ${COIN_TEXTURE3_OVERRIDE_CASES} raypick)
   set_tests_properties(Texture3OverrideCPU_${texture3_case} PROPERTIES LABELS texture3-override)
 endforeach()
 
-if(COIN_BUILD_LEGACY_GL_RENDERER AND UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE)
   find_package(X11 QUIET)
   if(X11_FOUND AND HAVE_GLX)
     add_executable(CoinTexture3OverrideGLXTest texture3/OverrideTest.cpp)

@@ -25,249 +25,247 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND COIN_BUILD_SHARED_LIBS AND CMAKE_NM)
       -P ${CMAKE_CURRENT_SOURCE_DIR}/CheckLegacyExportedSymbols.cmake)
 endif()
 
-if(COIN_BUILD_LEGACY_GL_RENDERER)
-  add_executable(CoinNestedCachingTest NestedCachingTest.cpp)
-  target_link_libraries(CoinNestedCachingTest Coin)
-  target_include_directories(CoinNestedCachingTest PRIVATE
-    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-    ${COIN_TARGET_INCLUDE_DIRECTORIES})
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND HAVE_GLX)
-    target_compile_definitions(CoinNestedCachingTest PRIVATE COIN_TEST_HAVE_GLX)
-  endif()
-  foreach(nested_case default environment enable disable)
-    add_test(NAME NestedCachingConfig_${nested_case}
-      COMMAND CoinNestedCachingTest config ${nested_case})
-    add_test(NAME NestedCachingReplay_${nested_case}
-      COMMAND CoinNestedCachingTest replay ${nested_case})
-    set_tests_properties(NestedCachingReplay_${nested_case}
-      PROPERTIES SKIP_RETURN_CODE 77)
-  endforeach()
-  foreach(nested_case enable disable)
-    add_test(NAME NestedCachingScene_${nested_case}
-      COMMAND CoinNestedCachingTest scene ${nested_case})
-    set_tests_properties(NestedCachingScene_${nested_case}
-      PROPERTIES SKIP_RETURN_CODE 77)
-  endforeach()
+add_executable(CoinNestedCachingTest NestedCachingTest.cpp)
+target_link_libraries(CoinNestedCachingTest Coin)
+target_include_directories(CoinNestedCachingTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+  ${COIN_TARGET_INCLUDE_DIRECTORIES})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND HAVE_GLX)
+  target_compile_definitions(CoinNestedCachingTest PRIVATE COIN_TEST_HAVE_GLX)
+endif()
+foreach(nested_case default environment enable disable)
+  add_test(NAME NestedCachingConfig_${nested_case}
+    COMMAND CoinNestedCachingTest config ${nested_case})
+  add_test(NAME NestedCachingReplay_${nested_case}
+    COMMAND CoinNestedCachingTest replay ${nested_case})
+  set_tests_properties(NestedCachingReplay_${nested_case}
+    PROPERTIES SKIP_RETURN_CODE 77)
+endforeach()
+foreach(nested_case enable disable)
+  add_test(NAME NestedCachingScene_${nested_case}
+    COMMAND CoinNestedCachingTest scene ${nested_case})
+  set_tests_properties(NestedCachingScene_${nested_case}
+    PROPERTIES SKIP_RETURN_CODE 77)
+endforeach()
 
-  find_package(Threads REQUIRED)
-  add_executable(CoinTextureArrayBudgetTest
-    reproducers/issue-833-shared-coordinates/budget.cpp)
-  target_compile_definitions(CoinTextureArrayBudgetTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
-  target_include_directories(CoinTextureArrayBudgetTest PRIVATE
-    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-    ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
-    ${PROJECT_SOURCE_DIR}/include/Inventor/annex ${COIN_TARGET_INCLUDE_DIRECTORIES})
-  target_link_libraries(CoinTextureArrayBudgetTest Coin ${COIN_TARGET_LINK_LIBRARIES})
-  add_test(NAME TextureCoordinateArrayBudget COMMAND CoinTextureArrayBudgetTest)
+find_package(Threads REQUIRED)
+add_executable(CoinTextureArrayBudgetTest
+  reproducers/issue-833-shared-coordinates/budget.cpp)
+target_compile_definitions(CoinTextureArrayBudgetTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
+target_include_directories(CoinTextureArrayBudgetTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+  ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
+  ${PROJECT_SOURCE_DIR}/include/Inventor/annex ${COIN_TARGET_INCLUDE_DIRECTORIES})
+target_link_libraries(CoinTextureArrayBudgetTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+add_test(NAME TextureCoordinateArrayBudget COMMAND CoinTextureArrayBudgetTest)
 
-  add_executable(CoinBumpProgramTest bumprender/FailureTest.cpp)
-  target_compile_definitions(CoinBumpProgramTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
-  target_include_directories(CoinBumpProgramTest PRIVATE
-    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-    ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
-    ${PROJECT_SOURCE_DIR}/include/Inventor/annex ${COIN_TARGET_INCLUDE_DIRECTORIES})
-  target_link_libraries(CoinBumpProgramTest Coin Threads::Threads ${COIN_TARGET_LINK_LIBRARIES})
-  add_test(NAME BumpProgramFailuresAndLifetime COMMAND CoinBumpProgramTest)
+add_executable(CoinBumpProgramTest bumprender/FailureTest.cpp)
+target_compile_definitions(CoinBumpProgramTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
+target_include_directories(CoinBumpProgramTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+  ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
+  ${PROJECT_SOURCE_DIR}/include/Inventor/annex ${COIN_TARGET_INCLUDE_DIRECTORIES})
+target_link_libraries(CoinBumpProgramTest Coin Threads::Threads ${COIN_TARGET_LINK_LIBRARIES})
+add_test(NAME BumpProgramFailuresAndLifetime COMMAND CoinBumpProgramTest)
 
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND HAVE_EGL AND TARGET OpenGL::EGL)
-    add_library(CoinLineWidthLimit MODULE reproducers/issue-839-wide-lines/limit.c)
-    target_link_libraries(CoinLineWidthLimit PRIVATE OpenGL::GL ${CMAKE_DL_LIBS})
-    add_executable(CoinWideLineTest reproducers/issue-839-wide-lines/framebuffer.cpp)
-    target_link_libraries(CoinWideLineTest PRIVATE Coin OpenGL::GL OpenGL::EGL)
-    add_test(NAME WideLineFramebuffer COMMAND CoinWideLineTest)
-    set_tests_properties(WideLineFramebuffer PROPERTIES
-      SKIP_RETURN_CODE 77
-      ENVIRONMENT "EGL_PLATFORM=surfaceless;COIN_EGL=1;LIBGL_ALWAYS_SOFTWARE=1;LD_PRELOAD=$<TARGET_FILE:CoinLineWidthLimit>")
-  endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND HAVE_EGL AND TARGET OpenGL::EGL)
+  add_library(CoinLineWidthLimit MODULE reproducers/issue-839-wide-lines/limit.c)
+  target_link_libraries(CoinLineWidthLimit PRIVATE OpenGL::GL ${CMAKE_DL_LIBS})
+  add_executable(CoinWideLineTest reproducers/issue-839-wide-lines/framebuffer.cpp)
+  target_link_libraries(CoinWideLineTest PRIVATE Coin OpenGL::GL OpenGL::EGL)
+  add_test(NAME WideLineFramebuffer COMMAND CoinWideLineTest)
+  set_tests_properties(WideLineFramebuffer PROPERTIES
+    SKIP_RETURN_CODE 77
+    ENVIRONMENT "EGL_PLATFORM=surfaceless;COIN_EGL=1;LIBGL_ALWAYS_SOFTWARE=1;LD_PRELOAD=$<TARGET_FILE:CoinLineWidthLimit>")
+endif()
 
-  if(UNIX AND NOT APPLE)
-    find_package(X11 QUIET)
-    if(X11_FOUND AND HAVE_GLX)
-      add_executable(CoinSoGLImageMipmapGLXTest SoGLImageMipmapGLXTest.cpp)
-      target_include_directories(CoinSoGLImageMipmapGLXTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinSoGLImageMipmapGLXTest
-        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      add_test(NAME SoGLImageMipmapGLX COMMAND CoinSoGLImageMipmapGLXTest)
-      set_tests_properties(SoGLImageMipmapGLX PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
-
-      add_executable(CoinBumpGLXTest bumprender/GLXTest.cpp)
-      target_compile_definitions(CoinBumpGLXTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
-      target_include_directories(CoinBumpGLXTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
-        ${PROJECT_SOURCE_DIR}/include/Inventor/annex
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinBumpGLXTest Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      add_executable(CoinShadowDirectionalGLXTest shadows/DirectionalGLXTest.cpp)
-      target_include_directories(CoinShadowDirectionalGLXTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${PROJECT_SOURCE_DIR}/include/Inventor/annex
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinShadowDirectionalGLXTest
-        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      foreach(shadow_case low medium high matrix boundaries)
-        add_test(NAME ShadowDirectionalGLX_${shadow_case}
-          COMMAND CoinShadowDirectionalGLXTest ${shadow_case})
-        set_tests_properties(ShadowDirectionalGLX_${shadow_case} PROPERTIES
-          SKIP_RETURN_CODE 77 LABELS "shadows;native-gl" TIMEOUT 120)
-      endforeach()
-      add_executable(CoinShadowNegativeSpotGLXTest shadows/NegativeSpotGLXTest.cpp)
-      target_include_directories(CoinShadowNegativeSpotGLXTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${PROJECT_SOURCE_DIR}/include/Inventor/annex
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinShadowNegativeSpotGLXTest
-        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      foreach(shadow_case low medium high boundaries)
-        add_test(NAME ShadowNegativeSpotGLX_${shadow_case}
-          COMMAND CoinShadowNegativeSpotGLXTest ${shadow_case})
-        set_tests_properties(ShadowNegativeSpotGLX_${shadow_case} PROPERTIES
-          SKIP_RETURN_CODE 77 LABELS "shadows;native-gl" TIMEOUT 120)
-      endforeach()
-      add_executable(CoinShadowClippingGLXTest shadows/ClippingGLXTest.cpp)
-      target_include_directories(CoinShadowClippingGLXTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${PROJECT_SOURCE_DIR}/include/Inventor/annex
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinShadowClippingGLXTest
-        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      foreach(shadow_case directional-custom spot-custom directional-normal spot-normal)
-        add_test(NAME ShadowClippingGLX_${shadow_case}
-          COMMAND CoinShadowClippingGLXTest ${shadow_case})
-        set_tests_properties(ShadowClippingGLX_${shadow_case} PROPERTIES
-          SKIP_RETURN_CODE 77 LABELS "shadows;native-gl;clipping" TIMEOUT 120)
-      endforeach()
-      add_executable(CoinShadowNestedStyleGLXTest shadows/NestedStyleGLXTest.cpp)
-      target_include_directories(CoinShadowNestedStyleGLXTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${PROJECT_SOURCE_DIR}/include/Inventor/annex
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinShadowNestedStyleGLXTest
-        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      foreach(shadow_case directional-custom spot-custom directional-normal spot-normal)
-        add_test(NAME ShadowNestedStyleGLX_${shadow_case}
-          COMMAND CoinShadowNestedStyleGLXTest ${shadow_case})
-        set_tests_properties(ShadowNestedStyleGLX_${shadow_case} PROPERTIES
-          SKIP_RETURN_CODE 77 LABELS "shadows;native-gl;nested;style" TIMEOUT 120)
-      endforeach()
-      add_test(NAME BumpProgramGLX COMMAND CoinBumpGLXTest)
-      set_tests_properties(BumpProgramGLX PROPERTIES SKIP_RETURN_CODE 77)
-
-
-      add_executable(CoinGLImageUploadTargetTest glimage/UploadTargetGLXTest.cpp)
-      target_include_directories(CoinGLImageUploadTargetTest PRIVATE
-        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-      target_link_libraries(CoinGLImageUploadTargetTest
-        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
-      foreach(upload_case
-          direct-2d-disabled direct-2d-mode2d direct-2d-mode3d
-          direct-2d-modecube direct-2d-moderect
-          direct-3d-disabled direct-3d-mode2d direct-3d-mode3d
-          direct-3d-modecube direct-3d-moderect
-          direct-3d-depth1-disabled direct-3d-depth1-mode2d
-          direct-3d-depth1-mode3d
-          direct-2d-mode3d-mipmap direct-3d-disabled-mipmap
-          direct-3d-mode2d-mipmap direct-3d-mode3d-mipmap
-          direct-2d-mode3d-eager direct-3d-disabled-eager
-          direct-2d-rectangle-mode3d
-          transition-depth1 transition-cubic transition-cubic-mipmap
-          unit1-zero2d-depth1 unit1-disabled-depth1
-          unit1-zero2d-cubic unit1-disabled-cubic
-          unit1-zero2d-cubic-mipmap unit1-disabled-cubic-mipmap)
-        add_test(NAME GLImageUploadTarget_${upload_case}
-          COMMAND CoinGLImageUploadTargetTest ${upload_case})
-        set_tests_properties(GLImageUploadTarget_${upload_case} PROPERTIES
-          SKIP_RETURN_CODE 77 LABELS "glimage;glx" TIMEOUT 30
-          ENVIRONMENT "COIN_GLERROR_DEBUGGING=0;COIN_TEX2_LINEAR_LIMIT=0.2;COIN_TEX2_MIPMAP_LIMIT=0.5;COIN_TEX2_LINEAR_MIPMAP_LIMIT=0.8")
-      endforeach()
-    endif()
-  endif()
-
-  if(HAVE_VRML97 AND UNIX AND NOT APPLE AND HAVE_GLX)
-    add_executable(CoinTextureArrayTest reproducers/issue-722-texture-vbo/shapes.cpp)
-    target_include_directories(CoinTextureArrayTest PRIVATE
+if(UNIX AND NOT APPLE)
+  find_package(X11 QUIET)
+  if(X11_FOUND AND HAVE_GLX)
+    add_executable(CoinSoGLImageMipmapGLXTest SoGLImageMipmapGLXTest.cpp)
+    target_include_directories(CoinSoGLImageMipmapGLXTest PRIVATE
       ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
       ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
-    target_compile_definitions(CoinTextureArrayTest PRIVATE COIN_TEST_HAS_X11)
-    target_link_libraries(CoinTextureArrayTest Coin ${X11_LIBRARIES})
-    add_executable(CoinTextureCacheTest reproducers/issue-722-texture-vbo/cache.cpp)
-    target_include_directories(CoinTextureCacheTest PRIVATE
-      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-      ${COIN_TARGET_INCLUDE_DIRECTORIES})
-    target_link_libraries(CoinTextureCacheTest Coin)
-    find_program(COIN_TEST_XVFB_RUN xvfb-run)
-    add_executable(CoinTextureBufferReuseTest reproducers/issue-722-texture-vbo/buffer-reuse.cpp)
-    target_compile_definitions(CoinTextureBufferReuseTest PRIVATE COIN_INTERNAL)
-    target_include_directories(CoinTextureBufferReuseTest PRIVATE
-      ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
-      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-      ${COIN_TARGET_INCLUDE_DIRECTORIES})
-    target_link_libraries(CoinTextureBufferReuseTest Coin OpenGL::GL)
-    if(COIN_TEST_XVFB_RUN)
-      add_test(NAME DefaultTextureBufferReuse COMMAND ${COIN_TEST_XVFB_RUN} -a
-        -s "-screen 0 1280x1024x24 -noreset"
-        $<TARGET_FILE:CoinTextureBufferReuseTest>)
-    else()
-      add_test(NAME DefaultTextureBufferReuse COMMAND CoinTextureBufferReuseTest)
-    endif()
-    set_tests_properties(DefaultTextureBufferReuse PROPERTIES TIMEOUT 60
-      ENVIRONMENT "COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
-    if(COIN_TEST_XVFB_RUN)
-      add_test(NAME TextureCoordinateArrayRendering
-        COMMAND ${COIN_TEST_XVFB_RUN} -a
-          -s "-screen 0 1280x1024x24 -noreset"
-          ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/matrix.sh
-          $<TARGET_FILE:CoinTextureArrayTest>)
-      add_test(NAME DefaultTextureCoordinateCache
-        COMMAND ${COIN_TEST_XVFB_RUN} -a
-          -s "-screen 0 1280x1024x24 -noreset"
-          ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/cache.sh
-          $<TARGET_FILE:CoinTextureCacheTest>)
-    else()
-      add_test(NAME TextureCoordinateArrayRendering
-        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/matrix.sh
-          $<TARGET_FILE:CoinTextureArrayTest>)
-      add_test(NAME DefaultTextureCoordinateCache
-        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/cache.sh
-          $<TARGET_FILE:CoinTextureCacheTest>)
-    endif()
-    # xvfb-run can report failure even after the child returns 77 when the
-    # virtual X server itself could not start.
-    set_tests_properties(TextureCoordinateArrayRendering DefaultTextureCoordinateCache PROPERTIES
-      SKIP_RETURN_CODE 77
-      SKIP_REGULAR_EXPRESSION "SKIP: no accessible X display for GLX rendering"
-      ENVIRONMENT "COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
+    target_link_libraries(CoinSoGLImageMipmapGLXTest
+      Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    add_test(NAME SoGLImageMipmapGLX COMMAND CoinSoGLImageMipmapGLXTest)
+    set_tests_properties(SoGLImageMipmapGLX PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
 
-    add_executable(CoinSharedCoordinateBenchmark EXCLUDE_FROM_ALL
-      reproducers/issue-833-shared-coordinates/benchmark.cpp)
-    target_include_directories(CoinSharedCoordinateBenchmark PRIVATE
+    add_executable(CoinBumpGLXTest bumprender/GLXTest.cpp)
+    target_compile_definitions(CoinBumpGLXTest PRIVATE COIN_INTERNAL HAVE_CONFIG_H)
+    target_include_directories(CoinBumpGLXTest PRIVATE
       ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-      ${COIN_TARGET_INCLUDE_DIRECTORIES})
-    target_link_libraries(CoinSharedCoordinateBenchmark Coin OpenGL::GL)
-    add_executable(CoinDefaultTextureCacheBenchmark EXCLUDE_FROM_ALL
-      reproducers/issue-722-texture-vbo/benchmark.cpp)
-    target_include_directories(CoinDefaultTextureCacheBenchmark PRIVATE
+      ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
+      ${PROJECT_SOURCE_DIR}/include/Inventor/annex
+      ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+    target_link_libraries(CoinBumpGLXTest Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    add_executable(CoinShadowDirectionalGLXTest shadows/DirectionalGLXTest.cpp)
+    target_include_directories(CoinShadowDirectionalGLXTest PRIVATE
       ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
-      ${COIN_TARGET_INCLUDE_DIRECTORIES})
-    target_link_libraries(CoinDefaultTextureCacheBenchmark Coin OpenGL::GL)
-    foreach(mode late-cleanup cycles)
-      foreach(vbo 0 1)
-        set(test_name DefaultTextureCacheLifecycle_${mode}_vbo${vbo})
-        if(COIN_TEST_XVFB_RUN)
-          add_test(NAME ${test_name} COMMAND ${COIN_TEST_XVFB_RUN} -a
-            -s "-screen 0 1280x1024x24 -noreset"
-            $<TARGET_FILE:CoinTextureCacheTest> property ${mode})
-        else()
-          add_test(NAME ${test_name} COMMAND CoinTextureCacheTest property ${mode})
-        endif()
-        set_tests_properties(${test_name} PROPERTIES TIMEOUT 60
-          ENVIRONMENT "COIN_VERTEX_ARRAYS=1;COIN_VBO=${vbo};COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
-      endforeach()
+      ${PROJECT_SOURCE_DIR}/include/Inventor/annex
+      ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+    target_link_libraries(CoinShadowDirectionalGLXTest
+      Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    foreach(shadow_case low medium high matrix boundaries)
+      add_test(NAME ShadowDirectionalGLX_${shadow_case}
+        COMMAND CoinShadowDirectionalGLXTest ${shadow_case})
+      set_tests_properties(ShadowDirectionalGLX_${shadow_case} PROPERTIES
+        SKIP_RETURN_CODE 77 LABELS "shadows;native-gl" TIMEOUT 120)
+    endforeach()
+    add_executable(CoinShadowNegativeSpotGLXTest shadows/NegativeSpotGLXTest.cpp)
+    target_include_directories(CoinShadowNegativeSpotGLXTest PRIVATE
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${PROJECT_SOURCE_DIR}/include/Inventor/annex
+      ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+    target_link_libraries(CoinShadowNegativeSpotGLXTest
+      Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    foreach(shadow_case low medium high boundaries)
+      add_test(NAME ShadowNegativeSpotGLX_${shadow_case}
+        COMMAND CoinShadowNegativeSpotGLXTest ${shadow_case})
+      set_tests_properties(ShadowNegativeSpotGLX_${shadow_case} PROPERTIES
+        SKIP_RETURN_CODE 77 LABELS "shadows;native-gl" TIMEOUT 120)
+    endforeach()
+    add_executable(CoinShadowClippingGLXTest shadows/ClippingGLXTest.cpp)
+    target_include_directories(CoinShadowClippingGLXTest PRIVATE
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${PROJECT_SOURCE_DIR}/include/Inventor/annex
+      ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+    target_link_libraries(CoinShadowClippingGLXTest
+      Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    foreach(shadow_case directional-custom spot-custom directional-normal spot-normal)
+      add_test(NAME ShadowClippingGLX_${shadow_case}
+        COMMAND CoinShadowClippingGLXTest ${shadow_case})
+      set_tests_properties(ShadowClippingGLX_${shadow_case} PROPERTIES
+        SKIP_RETURN_CODE 77 LABELS "shadows;native-gl;clipping" TIMEOUT 120)
+    endforeach()
+    add_executable(CoinShadowNestedStyleGLXTest shadows/NestedStyleGLXTest.cpp)
+    target_include_directories(CoinShadowNestedStyleGLXTest PRIVATE
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${PROJECT_SOURCE_DIR}/include/Inventor/annex
+      ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+    target_link_libraries(CoinShadowNestedStyleGLXTest
+      Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    foreach(shadow_case directional-custom spot-custom directional-normal spot-normal)
+      add_test(NAME ShadowNestedStyleGLX_${shadow_case}
+        COMMAND CoinShadowNestedStyleGLXTest ${shadow_case})
+      set_tests_properties(ShadowNestedStyleGLX_${shadow_case} PROPERTIES
+        SKIP_RETURN_CODE 77 LABELS "shadows;native-gl;nested;style" TIMEOUT 120)
+    endforeach()
+    add_test(NAME BumpProgramGLX COMMAND CoinBumpGLXTest)
+    set_tests_properties(BumpProgramGLX PROPERTIES SKIP_RETURN_CODE 77)
+
+
+    add_executable(CoinGLImageUploadTargetTest glimage/UploadTargetGLXTest.cpp)
+    target_include_directories(CoinGLImageUploadTargetTest PRIVATE
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+    target_link_libraries(CoinGLImageUploadTargetTest
+      Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+    foreach(upload_case
+        direct-2d-disabled direct-2d-mode2d direct-2d-mode3d
+        direct-2d-modecube direct-2d-moderect
+        direct-3d-disabled direct-3d-mode2d direct-3d-mode3d
+        direct-3d-modecube direct-3d-moderect
+        direct-3d-depth1-disabled direct-3d-depth1-mode2d
+        direct-3d-depth1-mode3d
+        direct-2d-mode3d-mipmap direct-3d-disabled-mipmap
+        direct-3d-mode2d-mipmap direct-3d-mode3d-mipmap
+        direct-2d-mode3d-eager direct-3d-disabled-eager
+        direct-2d-rectangle-mode3d
+        transition-depth1 transition-cubic transition-cubic-mipmap
+        unit1-zero2d-depth1 unit1-disabled-depth1
+        unit1-zero2d-cubic unit1-disabled-cubic
+        unit1-zero2d-cubic-mipmap unit1-disabled-cubic-mipmap)
+      add_test(NAME GLImageUploadTarget_${upload_case}
+        COMMAND CoinGLImageUploadTargetTest ${upload_case})
+      set_tests_properties(GLImageUploadTarget_${upload_case} PROPERTIES
+        SKIP_RETURN_CODE 77 LABELS "glimage;glx" TIMEOUT 30
+        ENVIRONMENT "COIN_GLERROR_DEBUGGING=0;COIN_TEX2_LINEAR_LIMIT=0.2;COIN_TEX2_MIPMAP_LIMIT=0.5;COIN_TEX2_LINEAR_MIPMAP_LIMIT=0.8")
     endforeach()
   endif()
+endif()
+
+if(HAVE_VRML97 AND UNIX AND NOT APPLE AND HAVE_GLX)
+  add_executable(CoinTextureArrayTest reproducers/issue-722-texture-vbo/shapes.cpp)
+  target_include_directories(CoinTextureArrayTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+  target_compile_definitions(CoinTextureArrayTest PRIVATE COIN_TEST_HAS_X11)
+  target_link_libraries(CoinTextureArrayTest Coin ${X11_LIBRARIES})
+  add_executable(CoinTextureCacheTest reproducers/issue-722-texture-vbo/cache.cpp)
+  target_include_directories(CoinTextureCacheTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  target_link_libraries(CoinTextureCacheTest Coin)
+  find_program(COIN_TEST_XVFB_RUN xvfb-run)
+  add_executable(CoinTextureBufferReuseTest reproducers/issue-722-texture-vbo/buffer-reuse.cpp)
+  target_compile_definitions(CoinTextureBufferReuseTest PRIVATE COIN_INTERNAL)
+  target_include_directories(CoinTextureBufferReuseTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  target_link_libraries(CoinTextureBufferReuseTest Coin OpenGL::GL)
+  if(COIN_TEST_XVFB_RUN)
+    add_test(NAME DefaultTextureBufferReuse COMMAND ${COIN_TEST_XVFB_RUN} -a
+      -s "-screen 0 1280x1024x24 -noreset"
+      $<TARGET_FILE:CoinTextureBufferReuseTest>)
+  else()
+    add_test(NAME DefaultTextureBufferReuse COMMAND CoinTextureBufferReuseTest)
+  endif()
+  set_tests_properties(DefaultTextureBufferReuse PROPERTIES TIMEOUT 60
+    ENVIRONMENT "COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
+  if(COIN_TEST_XVFB_RUN)
+    add_test(NAME TextureCoordinateArrayRendering
+      COMMAND ${COIN_TEST_XVFB_RUN} -a
+        -s "-screen 0 1280x1024x24 -noreset"
+        ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/matrix.sh
+        $<TARGET_FILE:CoinTextureArrayTest>)
+    add_test(NAME DefaultTextureCoordinateCache
+      COMMAND ${COIN_TEST_XVFB_RUN} -a
+        -s "-screen 0 1280x1024x24 -noreset"
+        ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/cache.sh
+        $<TARGET_FILE:CoinTextureCacheTest>)
+  else()
+    add_test(NAME TextureCoordinateArrayRendering
+      COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/matrix.sh
+        $<TARGET_FILE:CoinTextureArrayTest>)
+    add_test(NAME DefaultTextureCoordinateCache
+      COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/cache.sh
+        $<TARGET_FILE:CoinTextureCacheTest>)
+  endif()
+  # xvfb-run can report failure even after the child returns 77 when the
+  # virtual X server itself could not start.
+  set_tests_properties(TextureCoordinateArrayRendering DefaultTextureCoordinateCache PROPERTIES
+    SKIP_RETURN_CODE 77
+    SKIP_REGULAR_EXPRESSION "SKIP: no accessible X display for GLX rendering"
+    ENVIRONMENT "COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
+
+  add_executable(CoinSharedCoordinateBenchmark EXCLUDE_FROM_ALL
+    reproducers/issue-833-shared-coordinates/benchmark.cpp)
+  target_include_directories(CoinSharedCoordinateBenchmark PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  target_link_libraries(CoinSharedCoordinateBenchmark Coin OpenGL::GL)
+  add_executable(CoinDefaultTextureCacheBenchmark EXCLUDE_FROM_ALL
+    reproducers/issue-722-texture-vbo/benchmark.cpp)
+  target_include_directories(CoinDefaultTextureCacheBenchmark PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  target_link_libraries(CoinDefaultTextureCacheBenchmark Coin OpenGL::GL)
+  foreach(mode late-cleanup cycles)
+    foreach(vbo 0 1)
+      set(test_name DefaultTextureCacheLifecycle_${mode}_vbo${vbo})
+      if(COIN_TEST_XVFB_RUN)
+        add_test(NAME ${test_name} COMMAND ${COIN_TEST_XVFB_RUN} -a
+          -s "-screen 0 1280x1024x24 -noreset"
+          $<TARGET_FILE:CoinTextureCacheTest> property ${mode})
+      else()
+        add_test(NAME ${test_name} COMMAND CoinTextureCacheTest property ${mode})
+      endif()
+      set_tests_properties(${test_name} PROPERTIES TIMEOUT 60
+        ENVIRONMENT "COIN_VERTEX_ARRAYS=1;COIN_VBO=${vbo};COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
+    endforeach()
+  endforeach()
 endif()
 
 include(SoDepthBufferTests.cmake)
@@ -962,7 +960,7 @@ endif()
 
 # Exercise the real GLRender path when a GLX context can be created at runtime.
 # The CPU callback/rayPick cases above remain available on every platform.
-if(COIN_BUILD_LEGACY_GL_RENDERER AND UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE)
   find_package(X11 QUIET)
   if(X11_FOUND AND HAVE_GLX)
     add_executable(CoinTexture2OverrideGLXTest Texture2OverrideGLXTest.cpp)
