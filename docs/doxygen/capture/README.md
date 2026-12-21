@@ -10,10 +10,17 @@ write to scratch directories for review before updating the checked-in images.
 
 Use Linux with a C++17 compiler, CMake, OpenGL development libraries, Qt 6 Widgets and OpenGL Widgets, Xvfb with `xauth`, and DejaVu Sans. The reference images were captured with Qt 6.4.2, Quarter 1.2.3 and Coin 4.0.10. The Coin revision was [`f73b679140b`](https://github.com/coin3d/coin/commit/f73b679140b9d72a8c726d45c97f295d532fbf98). Keep the Qt, font and Mesa versions fixed when comparing pixels between captures.
 
-From the Coin repository root, build and install Coin. If you already have Coin and Quarter built with Qt 6, set `prefix` to their install prefix and start with the `ivexamples` checkout.
+From the Coin repository root, create a scratch directory. Run the remaining steps in the same shell.
 
 ```sh
 work_dir="$(mktemp -d)"
+```
+
+If Coin and Quarter are already installed with Qt 6, set `prefix` to their install prefix and skip to [Build the viewer](#build-the-viewer). For separate installations, set `prefix` to the two install prefixes in a quoted, semicolon-separated list.
+
+### Build and install the dependencies
+
+```sh
 prefix="$work_dir/install"
 
 cmake -S . -B "$work_dir/coin-build" \
@@ -28,23 +35,25 @@ cmake -S "$work_dir/quarter" -B "$work_dir/quarter-build" \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" \
   -DCMAKE_PREFIX_PATH="$prefix" -DQUARTER_USE_QT6=ON
 cmake --build "$work_dir/quarter-build" --target install --parallel
+```
 
+### Build the viewer
+
+```sh
 git clone https://github.com/coin3d/ivexamples.git "$work_dir/ivexamples"
 git -C "$work_dir/ivexamples" checkout 34ecfe34757ae0d5bd5759ba6735e9f041e164be
 cmake -S docs/doxygen/capture -B "$work_dir/capture-build" \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$prefix" \
   -DIVEXAMPLES_DIR="$work_dir/ivexamples"
 cmake --build "$work_dir/capture-build" --parallel
+capture="$work_dir/capture-build/coin-example-capture"
 ```
-
-If Coin and Quarter are installed in different locations, pass their two prefixes to CMake as a semicolon-separated list.
 
 ## Regenerate the classic example gallery
 
 Run this in the same shell as the build. Xvfb provides a fixed screen and Mesa renders in software. The viewer saves each window as a PNG after a rendered frame.
 
 ```sh
-capture="$work_dir/capture-build/coin-example-capture"
 sources="$work_dir/ivexamples"
 output="$work_dir/captures"
 mkdir -p "$output"
