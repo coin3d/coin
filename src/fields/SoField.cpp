@@ -108,6 +108,7 @@
 */
 
 #include <Inventor/fields/SoField.h>
+#include "engines/SoEngineEvaluationP.h"
 
 #include <cassert>
 #include <cstring>
@@ -143,6 +144,7 @@ inline unsigned int SbHashFunc(const void * key) noexcept
 {
   return SbHashFunc(reinterpret_cast<size_t>(key));
 }
+#include "misc/SoDBP.h"
 #include "coindefs.h" // COIN_STUB(), COIN_CHECK_THREAD()
 
 #ifdef COIN_THREADSAFE
@@ -1459,7 +1461,15 @@ SoField::startNotify(void)
 #endif // COIN_DEBUG
 
   SoDB::startNotify();
-  this->notify(&l);
+  try {
+    this->notify(&l);
+  }
+  catch (...) {
+    // Unwind this session without starting more sensor callbacks.
+    SoDBP::abortNotify();
+    throw;
+  }
+  // endNotify() consumes the session even if an immediate sensor throws.
   SoDB::endNotify();
 
 #if COIN_DEBUG
@@ -1489,9 +1499,7 @@ SoField::notify(SoNotList * nlist)
   if (rec) {
     SoNotRec::Type t = nlist->getLastRec()->getType();
     if (t == SoNotRec::ENGINE || t == SoNotRec::FIELD) {
-      if (this->hasExtendedStorage()) {
-        this->storage->lastnotify = static_cast<void *>(rec->getBase());
-      }
+      this->recordConnectionSource(rec->getBase());
       // don't process the notification if we're notified from a
       // connection, and connection is disabled (through
       // enableConnection())
@@ -1541,24 +1549,30 @@ SoField::notify(SoNotList * nlist)
   if (this->isNotifyEnabled()) {
     SoFieldContainer * cont = this->getContainer();
     this->setStatusBits(FLAG_ISNOTIFIED);
-    SoNotRec rec(createNotRec(cont));
-    nlist->append(&rec, this);
-    nlist->setLastType(SoNotRec::CONTAINER); // FIXME: Not sure about this. 20000304 mortene.
+    try {
+      SoNotRec rec(createNotRec(cont));
+      nlist->append(&rec, this);
+      nlist->setLastType(SoNotRec::CONTAINER); // FIXME: Not sure about this. 20000304 mortene.
 
 #if COIN_DEBUG
-    if (wLevel>=3)
-      SoDebugError::postInfo("SoField::notify",
-                             "field %p, list %p", this, nlist);
+      if (wLevel>=3)
+        SoDebugError::postInfo("SoField::notify",
+                               "field %p, list %p", this, nlist);
 #endif // COIN_DEBUG
 
-    if (this->hasExtendedStorage() && this->storage->auditors.getLength()) {
-      // need to copy list first if we're going to notify the auditors
-      SoNotList listcopy(*nlist);
-      if (cont) cont->notify(nlist);
-      this->notifyAuditors(&listcopy);
+      if (this->hasExtendedStorage() && this->storage->auditors.getLength()) {
+        // need to copy list first if we're going to notify the auditors
+        SoNotList listcopy(*nlist);
+        if (cont) cont->notify(nlist);
+        this->notifyAuditors(&listcopy);
+      }
+      else {
+        if (cont) cont->notify(nlist);
+      }
     }
-    else {
-      if (cont) cont->notify(nlist);
+    catch (...) {
+      this->clearStatusBits(FLAG_ISNOTIFIED);
+      throw;
     }
     this->clearStatusBits(FLAG_ISNOTIFIED);
   }
@@ -1598,7 +1612,8 @@ SoField::enableNotify(SbBool on)
 SbBool
 SoField::isNotifyEnabled(void) const
 {
-  return this->getStatus(FLAG_DONOTIFY);
+  return this->getStatus(FLAG_DONOTIFY) &&
+    !coin_engine_suppresses_notifications(this);
 }
 
 // Makes an extended storage block on first connection.
@@ -2244,6 +2259,12 @@ SoField::setDirty(SbBool dirty)
   (void) this->changeStatusBits(FLAG_NEEDEVALUATION, dirty);
 }
 
+void
+SoField::recordConnectionSource(SoBase * source)
+{
+  if (this->hasExtendedStorage()) this->storage->lastnotify = source;
+}
+
 /*!
   Connect ourself as slave to another object, while still keeping the
   other connections currently in place.
@@ -2550,7 +2571,13 @@ SoField::valueChanged(SbBool resetdefault)
   if (this->changeStatusBits(FLAG_READONLY, TRUE)) {
     this->setDirty(FALSE);
     if (resetdefault) this->setDefault(FALSE);
-    if (this->container) this->startNotify();
+    try {
+      if (this->container) this->startNotify();
+    }
+    catch (...) {
+      this->clearStatusBits(FLAG_READONLY);
+      throw;
+    }
     this->clearStatusBits(FLAG_READONLY);
   }
 }
