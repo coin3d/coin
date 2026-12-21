@@ -67,7 +67,7 @@ CoinOffscreenGLCanvas::~CoinOffscreenGLCanvas()
 // *************************************************************************
 
 SbBool
-CoinOffscreenGLCanvas::clampSize(SbVec2s & reqsize)
+CoinOffscreenGLCanvas::clampSize(SbVec2s & reqsize, SbBool tryUnknownSize)
 {
   // getMaxTileSize() returns the theoretical maximum gathered from
   // various GL driver information. We're not guaranteed that we'll be
@@ -75,10 +75,17 @@ CoinOffscreenGLCanvas::clampSize(SbVec2s & reqsize)
   // constraints on the gfx card.
 
   const SbVec2s maxsize = CoinOffscreenGLCanvas::getMaxTileSize();
-  if (maxsize == SbVec2s(0, 0)) { return FALSE; }
-
-  reqsize[0] = SbMin(reqsize[0], maxsize[0]);
-  reqsize[1] = SbMin(reqsize[1], maxsize[1]);
+  if (maxsize[0] <= 0 || maxsize[1] <= 0) {
+    if (!tryUnknownSize) return FALSE;
+    // A failed capability probe does not rule out creating a small canvas.
+    SoDebugError::postInfo("CoinOffscreenGLCanvas::clampSize",
+                           "Offscreen size probe returned %d x %d; trying %d x %d directly.",
+                           maxsize[0], maxsize[1], reqsize[0], reqsize[1]);
+  }
+  else {
+    reqsize[0] = SbMin(reqsize[0], maxsize[0]);
+    reqsize[1] = SbMin(reqsize[1], maxsize[1]);
+  }
 
   // Fit the attempted allocation size to be less than the largest
   // tile size we know have failed allocation. We do this to avoid
@@ -100,11 +107,11 @@ CoinOffscreenGLCanvas::clampSize(SbVec2s & reqsize)
 }
 
 void
-CoinOffscreenGLCanvas::setWantedSize(SbVec2s reqsize)
+CoinOffscreenGLCanvas::setWantedSize(SbVec2s reqsize, SbBool tryUnknownSize)
 {
   assert((reqsize[0] > 0) && (reqsize[1] > 0) && "invalid dimensions attempted set");
 
-  const SbBool ok = CoinOffscreenGLCanvas::clampSize(reqsize);
+  const SbBool ok = CoinOffscreenGLCanvas::clampSize(reqsize, tryUnknownSize);
   if (!ok) {
     if (this->context) { this->destructContext(); }
     this->size = SbVec2s(0, 0);
@@ -328,7 +335,6 @@ cc_glglue_win32_updateHDCBitmap(this->context);
 void
 CoinOffscreenGLCanvas::readPixels(uint8_t * dst,
                                   const SbVec2s & vpdims,
-                                  unsigned int dstrowsize,
                                   unsigned int nrcomponents) const
 {
   glPushAttrib(GL_ALL_ATTRIB_BITS);
@@ -342,7 +348,7 @@ CoinOffscreenGLCanvas::readPixels(uint8_t * dst,
 
   glPixelStorei(GL_PACK_SWAP_BYTES, 0);
   glPixelStorei(GL_PACK_LSB_FIRST, 0);
-  glPixelStorei(GL_PACK_ROW_LENGTH, (GLint)dstrowsize);
+  glPixelStorei(GL_PACK_ROW_LENGTH, 0);
   glPixelStorei(GL_PACK_SKIP_ROWS, 0);
   glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
 
@@ -405,7 +411,7 @@ CoinOffscreenGLCanvas::readPixels(uint8_t * dst,
   assert((nrcomponents >= 1) && (nrcomponents <= 4));
 
   if (nrcomponents < 3) {
-    unsigned char * tmp = new unsigned char[vpdims[0]*vpdims[1]*4];
+    unsigned char * tmp = new unsigned char[size_t(vpdims[0]) * vpdims[1] * 4];
     glReadPixels(0, 0, vpdims[0], vpdims[1],
                  nrcomponents == 1 ? GL_RGB : GL_RGBA, GL_UNSIGNED_BYTE, tmp);
 

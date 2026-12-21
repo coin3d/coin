@@ -51,11 +51,10 @@ public:
   uint32_t activateGLContext(void);
   void deactivateGLContext(void);
 
-  void setWantedSize(SbVec2s size);
+  void setWantedSize(SbVec2s size, SbBool tryUnknownSize = FALSE);
   const SbVec2s & getActualSize(void) const;
 
   void readPixels(uint8_t * dst, const SbVec2s & vpdims,
-                  unsigned int dstrowsize,
                   unsigned int nrcomponents) const;
 
   static SbBool debug(void);
@@ -65,7 +64,7 @@ public:
   const void * const & getHDC(void) const; // ugliness to support SoOffscreenRenderer::getDC()
   void updateDCBitmap();	
 private:
-  static SbBool clampSize(SbVec2s & s);
+  static SbBool clampSize(SbVec2s & s, SbBool tryUnknownSize);
   static void clampToPixelSizeRoof(SbVec2s & s);
   static SbVec2s getMaxTileSize(void);
   static unsigned int tilesizeroof;
