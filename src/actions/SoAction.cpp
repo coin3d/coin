@@ -212,6 +212,7 @@
 
 #include <cassert>
 #include <cstdlib>
+#include <memory>
 
 #include <Inventor/actions/SoActions.h>
 
@@ -332,6 +333,37 @@ SoType SoAction::classTypeId STATIC_SOTYPE_INIT;
 #define PRIVATE(obj) ((obj)->pimpl)
 
 namespace {
+void
+discardStaleState(SoActionP & action, SoState * & state)
+{
+  if (state && (action.stateinvalidated ||
+                action.prevenabledelementscounter != SoEnabledElementsList::getCounter())) {
+    delete state;
+    state = nullptr;
+  }
+}
+
+bool
+hasTraversalHead(const SoPath * path)
+{
+  return path && path->getHead();
+}
+
+const SoPathList &
+pathsWithHeads(const SoPathList & paths, SoPathList & filtered)
+{
+  const int length = paths.getLength();
+  for (int i = 0; i < length; ++i) {
+    if (!hasTraversalHead(paths[i])) {
+      for (int j = 0; j < length; ++j) {
+        if (hasTraversalHead(paths[j])) filtered.append(paths[j]);
+      }
+      return filtered;
+    }
+  }
+  return paths;
+}
+
 class SoActionReadLock {
 public:
   SoActionReadLock() { SoDB::readlock(); }
@@ -339,6 +371,129 @@ public:
 private:
   SoActionReadLock(const SoActionReadLock &);
   SoActionReadLock & operator=(const SoActionReadLock &);
+};
+
+void
+deletePathCodes(SbList<SbList<int> *> & codes)
+{
+  for (int i = 0; i < codes.getLength(); ++i) delete codes[i];
+}
+
+class SoActionPathCodeScope {
+public:
+  SoActionPathCodeScope(SoActionP & action, bool isolate)
+    : action(action), previous(action.activepathcodearray)
+  {
+    // A caller may still be traversing indices returned by getPathCode().
+    if (isolate) this->action.activepathcodearray = &this->codes;
+  }
+
+  ~SoActionPathCodeScope()
+  {
+    this->action.activepathcodearray = this->previous;
+    deletePathCodes(this->codes);
+  }
+
+private:
+  SoActionPathCodeScope(const SoActionPathCodeScope &) = delete;
+  SoActionPathCodeScope & operator=(const SoActionPathCodeScope &) = delete;
+
+  SoActionP & action;
+  SbList<SbList<int> *> * previous;
+  SbList<SbList<int> *> codes;
+};
+
+class SoActionApplyScope {
+public:
+  SoActionApplyScope(SoActionP & action, SoTempPath & path)
+    : action(action), path(path), pathcodes(action, action.applydepth > 0),
+      savedpath(action.applydepth > 0 ? new SoTempPath(path) : NULL),
+      savedterminated(action.terminated), savedfirsttraversal(action.firsttraversal)
+  {
+    ++this->action.applydepth;
+    this->action.firsttraversal = true;
+  }
+
+  int prepareState(SoAction & owner, SoState * & state)
+  {
+    if (this->action.applydepth == 1) discardStaleState(this->action, state);
+    return owner.getState()->getDepth();
+  }
+
+  ~SoActionApplyScope()
+  {
+    --this->action.applydepth;
+    this->action.firsttraversal = this->savedfirsttraversal;
+    if (this->savedpath) {
+      this->path = *this->savedpath;
+      this->action.terminated = this->savedterminated;
+    }
+  }
+
+private:
+  SoActionApplyScope(const SoActionApplyScope &) = delete;
+  SoActionApplyScope & operator=(const SoActionApplyScope &) = delete;
+
+  SoActionP & action;
+  SoTempPath & path;
+  SoActionPathCodeScope pathcodes;
+  std::unique_ptr<SoTempPath> savedpath;
+  SbBool savedterminated;
+  bool savedfirsttraversal;
+};
+
+class SoActionSwitchScope {
+public:
+  SoActionSwitchScope(SoActionP & action, SoTempPath & path,
+                      SoAction::PathCode & pathcode)
+    : action(action), path(path), pathcode(pathcode), pathcodes(action, true),
+      saveddata(action.applieddata), savedcode(action.appliedcode),
+      savedpath(path), savedpathcode(pathcode)
+  {
+    ++this->action.applydepth;
+  }
+
+  ~SoActionSwitchScope()
+  {
+    --this->action.applydepth;
+    this->path = this->savedpath;
+    this->pathcode = this->savedpathcode;
+    this->action.applieddata = this->saveddata;
+    this->action.appliedcode = this->savedcode;
+  }
+
+  SoPath * getTraversalPath(SoPath * target)
+  {
+    // A caller can pass the action's current path back to the action.
+    return target == &this->path ? &this->savedpath : target;
+  }
+
+  void traverse(SoAction & owner, SoNode * root, SoState * const & state)
+  {
+    const int depth = state ? state->getDepth() : 0;
+    const SbBool terminated = this->action.terminated;
+    try {
+      owner.traverse(root);
+    }
+    catch (...) {
+      while (state && state->getDepth() > depth) state->pop();
+      this->action.terminated = terminated;
+      throw;
+    }
+  }
+
+private:
+  SoActionSwitchScope(const SoActionSwitchScope &) = delete;
+  SoActionSwitchScope & operator=(const SoActionSwitchScope &) = delete;
+
+  SoActionP & action;
+  SoTempPath & path;
+  SoAction::PathCode & pathcode;
+  SoActionPathCodeScope pathcodes;
+  SoActionP::AppliedData saveddata;
+  SoAction::AppliedCode savedcode;
+  SoTempPath savedpath;
+  SoAction::PathCode savedpathcode;
 };
 
 class SoActionProfilerPause {
@@ -373,8 +528,7 @@ SoAction::SoAction(void)
 */
 SoAction::~SoAction(void)
 {
-  int n = PRIVATE(this)->pathcodearray.getLength();
-  for (int i = 0; i < n; i++) delete PRIVATE(this)->pathcodearray[i];
+  deletePathCodes(PRIVATE(this)->pathcodearray);
   delete this->state;
 
   this->currentpath.unrefNoDelete(); // to match the ref() in the constructor
@@ -483,11 +637,12 @@ void
 SoAction::apply(SoNode * root)
 {
   SoActionReadLock readlock;
+  SoActionApplyScope scope(PRIVATE(this).get(), this->currentpath);
   // need to store these in case action is re-applied
   AppliedCode storedcode = PRIVATE(this)->appliedcode;
   SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
   PathCode storedcurr = this->currentpathcode;
-  const int storeddepth = this->state ? this->state->getDepth() : 0;
+  int storeddepth = this->state ? this->state->getDepth() : 0;
   bool rootreferenced = false;
 
   try {
@@ -546,7 +701,7 @@ SoAction::apply(SoNode * root)
     this->currentpath.setHead(root);
 
     // make sure state is created before traversing
-    (void) this->getState();
+    storeddepth = scope.prepareState(*this, this->state);
 
     // send events to overlay graph first
     if (SoProfiler::isEnabled() &&
@@ -644,17 +799,21 @@ SoAction::apply(SoNode * root)
   appearance settings correctly.
 
   If the \a path ends in an SoGroup node, the action will also
-  traverse the tail node's children.
+  traverse the tail node's children. A null path or a path with no
+  head node is ignored.
 */
 void
 SoAction::apply(SoPath * path)
 {
   SoActionReadLock readlock;
+  if (!hasTraversalHead(path)) return;
+
+  SoActionApplyScope scope(PRIVATE(this).get(), this->currentpath);
   // need to store these in case action in reapplied
   AppliedCode storedcode = PRIVATE(this)->appliedcode;
   SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
   PathCode storedcurr = this->currentpathcode;
-  const int storeddepth = this->state ? this->state->getDepth() : 0;
+  int storeddepth = this->state ? this->state->getDepth() : 0;
   bool pathreferenced = false;
 
   try {
@@ -683,14 +842,12 @@ SoAction::apply(SoPath * path)
   PRIVATE(this)->appliedcode = SoAction::PATH;
 
   // make sure state is created before traversing
-  (void) this->getState();
+  storeddepth = scope.prepareState(*this, this->state);
 
-  if (path->getLength() && path->getNode(0)) {
-    SoNode * node = path->getNode(0);
-    this->currentpath.setHead(node);
-    this->beginTraversal(node);
-    this->endTraversal(node);
-  }
+  SoNode * root = path->getHead();
+  this->currentpath.setHead(root);
+  this->beginTraversal(root);
+  this->endTraversal(root);
 
   path->unrefNoDelete();
   pathreferenced = false;
@@ -721,17 +878,25 @@ SoAction::apply(SoPath * path)
   in traversal order. The paths must be unique. No path can continue
   through the end point of another path.
 
+  Null entries and paths without head nodes are ignored. A list with
+  no remaining paths is ignored entirely.
+
   \sa SoAction::apply(SoPath * path)
 */
 void
 SoAction::apply(const SoPathList & pathlist, SbBool obeysrules)
 {
   SoActionReadLock readlock;
+  SoPathList filtered;
+  const SoPathList & paths = pathsWithHeads(pathlist, filtered);
+  if (paths.getLength() == 0) return;
+
+  SoActionApplyScope scope(PRIVATE(this).get(), this->currentpath);
   // Save the outer invocation even when setup or state creation throws.
   AppliedCode storedcode = PRIVATE(this)->appliedcode;
   SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
   PathCode storedcurr = this->currentpathcode;
-  const int storeddepth = this->state ? this->state->getDepth() : 0;
+  int storeddepth = this->state ? this->state->getDepth() : 0;
   bool listinitialized = false;
 
   try {
@@ -740,88 +905,54 @@ SoAction::apply(const SoPathList & pathlist, SbBool obeysrules)
   // the SoAction subclass.
   assert(this->traversalMethods);
   this->traversalMethods->setUp();
-  if (pathlist.getLength() == 0) {
-    return;
-  }
-
   PRIVATE(this)->terminated = FALSE;
 
   // make sure state is created before traversing
-  (void) this->getState();
+  storeddepth = scope.prepareState(*this, this->state);
 
   PRIVATE(this)->applieddata.pathlistdata.origpathlist = &pathlist;
-  PRIVATE(this)->applieddata.pathlistdata.pathlist = &pathlist;
   PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
   listinitialized = true;
   PRIVATE(this)->appliedcode = PATH_LIST;
-  this->currentpathcode = pathlist[0]->getFullLength() > 1 ?
-    SoAction::IN_PATH : SoAction::BELOW_PATH;
 
-  if (obeysrules) {
-    // GoGoGo
+  const auto applyRoot = [this](const SoPathList & paths) {
+    SoNode * root = paths[0]->getHead();
+    PRIVATE(this)->applieddata.pathlistdata.pathlist = &paths;
+    this->currentpathcode = paths[0]->getFullLength() > 1 ? IN_PATH : BELOW_PATH;
+    this->currentpath.setHead(root);
     if (this->shouldCompactPathList()) {
-      PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(pathlist);
+      PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(paths);
     }
-    this->currentpath.setHead(pathlist[0]->getHead());
-    this->beginTraversal(pathlist[0]->getHead());
-    this->endTraversal(pathlist[0]->getHead());
+
+    this->beginTraversal(root);
+    this->endTraversal(root);
+
     delete PRIVATE(this)->applieddata.pathlistdata.compactlist;
     PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
+    PRIVATE(this)->firsttraversal = false;
+  };
+
+  if (obeysrules) {
+    applyRoot(paths);
   }
   else {
-    // make copy of path list and make sure it obeys rules
-    SoPathList sortedlist(pathlist);
-    // sort
+    SoPathList sortedlist(paths);
     sortedlist.sort();
-    // remove unnecessary paths
     sortedlist.uniquify();
-    int num = sortedlist.getLength();
-
-    // if all head nodes are the same we can traverse in one go
-    if (sortedlist[0]->getHead() == sortedlist[num-1]->getHead()) {
-      this->currentpath.setHead(sortedlist[0]->getHead());
-      PRIVATE(this)->applieddata.pathlistdata.pathlist = &sortedlist;
-      if (this->shouldCompactPathList()) {
-        PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(sortedlist);
-      }
-      else {
-        PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
-      }
-      this->beginTraversal(sortedlist[0]->getHead());
-      this->endTraversal(sortedlist[0]->getHead());
-      delete PRIVATE(this)->applieddata.pathlistdata.compactlist;
-      PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
+    const int length = sortedlist.getLength();
+    if (sortedlist[0]->getHead() == sortedlist[length - 1]->getHead()) {
+      applyRoot(sortedlist);
     }
     else {
-      // make one pass per head node. sortedlist is sorted on
-      // different head nodes first, so this is very easy
-      SoNode * head;
-      SoPathList templist;
+      SoPathList rootsubset;
       int i = 0;
-      while (i < num && !this->hasTerminated()) {
-        head = sortedlist[i]->getHead();
-        templist.append(sortedlist[i]);
-        i++;
-        while (i < num && sortedlist[i]->getHead() == head) {
-          templist.append(sortedlist[i]);
-          i++;
-        }
-        PRIVATE(this)->applieddata.pathlistdata.pathlist = &templist;
-        PRIVATE(this)->appliedcode = PATH_LIST;
-        this->currentpathcode = templist[0]->getFullLength() > 1 ?
-          SoAction::IN_PATH : SoAction::BELOW_PATH;
-        this->currentpath.setHead(templist[0]->getHead());
-
-        if (this->shouldCompactPathList()) {
-          PRIVATE(this)->applieddata.pathlistdata.compactlist = new SoCompactPathList(templist);
-        }
-        else {
-          PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
-        }
-        this->beginTraversal(templist[0]->getHead());
-        delete PRIVATE(this)->applieddata.pathlistdata.compactlist;
-        PRIVATE(this)->applieddata.pathlistdata.compactlist = NULL;
-        templist.truncate(0);
+      while (i < length && !this->hasTerminated()) {
+        SoNode * root = sortedlist[i]->getHead();
+        do {
+          rootsubset.append(sortedlist[i++]);
+        } while (i < length && sortedlist[i]->getHead() == root);
+        applyRoot(rootsubset);
+        rootsubset.truncate(0);
       }
     }
   }
@@ -843,7 +974,8 @@ SoAction::apply(const SoPathList & pathlist, SbBool obeysrules)
 
 /*!
   Applies this action object to the same as \a beingApplied is being
-  applied to.
+  applied to. A null action, or an action with no current target,
+  is ignored. If the target is a path list, the original list is used.
 
   \COIN_FUNCTION_EXTENSION
 
@@ -852,21 +984,24 @@ SoAction::apply(const SoPathList & pathlist, SbBool obeysrules)
 void
 SoAction::apply(SoAction * beingApplied)
 {
-  assert(beingApplied != NULL);
-  switch ( beingApplied->getWhatAppliedTo() ) {
-  case NODE:
-    this->apply(beingApplied->getNodeAppliedTo());
+  if (!beingApplied) return;
+
+  switch (beingApplied->getWhatAppliedTo()) {
+  case NODE: {
+    SoNode * node = beingApplied->getNodeAppliedTo();
+    if (node) this->apply(node);
     break;
-  case PATH:
-    this->apply(beingApplied->getPathAppliedTo());
+  }
+  case PATH: {
+    SoPath * path = beingApplied->getPathAppliedTo();
+    if (path) this->apply(path);
     break;
-  case PATH_LIST:
-    do {
-      const SoPathList * pathlist = beingApplied->getOriginalPathListAppliedTo();
-      this->apply(*pathlist, FALSE);
-      // FIXME: any way to detect if arg should be TRUE? 2002-02-10 larsa
-    } while ( FALSE );
+  }
+  case PATH_LIST: {
+    const SoPathList * paths = beingApplied->getOriginalPathListAppliedTo();
+    if (paths) this->apply(*paths, FALSE);
     break;
+  }
   default:
     assert(0 && "unhandled appliedcode in beingApplied action");
     break;
@@ -875,14 +1010,18 @@ SoAction::apply(SoAction * beingApplied)
 
 
 /*!
-  Invalidates the state, forcing it to be recreated at the next
-  apply() invocation.
+  Invalidates the state. During traversal, recreation is deferred
+  until the next outermost apply() invocation.
 */
 void
 SoAction::invalidateState(void)
 {
+  if (PRIVATE(this)->applydepth > 0) {
+    PRIVATE(this)->stateinvalidated = true;
+    return;
+  }
   delete this->state;
-  this->state = NULL;
+  this->state = nullptr;
 }
 
 // *************************************************************************
@@ -1049,7 +1188,7 @@ SoAction::pushCurPath(const int childindex, SoNode * node)
     else {
       if (PRIVATE(this)->applieddata.pathlistdata.compactlist) {
         SbBool inpath = PRIVATE(this)->applieddata.pathlistdata.compactlist->push(childindex);
-        assert(PRIVATE(this)->applieddata.pathlistdata.compactlist->getDepth() == this->currentpath.getLength());
+        assert(PRIVATE(this)->applieddata.pathlistdata.compactlist->getDepth() == this->currentpath.getFullLength());
 
         if (!inpath) {
           this->currentpathcode = OFF_PATH;
@@ -1062,38 +1201,17 @@ SoAction::pushCurPath(const int childindex, SoNode * node)
         }
       }
       else {
-        // test for below path by testing for one path that contains
-        // current path, and is longer than current.  At the same time,
-        // test for off path by testing if there is no paths that
-        // contains current path.  This is a lame and slow way to do it,
-        // but SoCompactPathList will always be used. This is just backup
-        // code in case some action actually disables compact path list.
-        const SoPathList * pl = PRIVATE(this)->applieddata.pathlistdata.pathlist;
-        int i, n = pl->getLength();
-        int len = -1;
-
-        for (i = 0; i < n; i++) {
-          const SoPath * path = (*pl)[i];
-          len = path->getFullLength();
-          // small optimization, no use testing if path is shorter
-          if (len >= curlen) {
-            if (path->containsPath(&this->currentpath)) break;
+        // Use the first matching route. The path list is sorted and contains
+        // no route below the tail of another route.
+        const SoPathList & paths = *PRIVATE(this)->applieddata.pathlistdata.pathlist;
+        this->currentpathcode = OFF_PATH;
+        for (int i = 0; i < paths.getLength(); ++i) {
+          const SoPath * path = paths[i];
+          const int length = path->getFullLength();
+          if (length >= curlen && path->containsPath(&this->currentpath)) {
+            this->currentpathcode = length == curlen ? BELOW_PATH : IN_PATH;
+            break;
           }
-        }
-        // if no path is found, we're off path
-        if (i == n) {
-          this->currentpathcode = OFF_PATH;
-#ifdef DEBUG_PATH_TRAVERSAL
-          fprintf(stderr,"off path at: %d (%s), depth: %d\n",
-                  childindex, node->getName().getString(), curlen);
-#endif // DEBUG_PATH_TRAVERSAL
-        }
-        else if (len == curlen) {
-          this->currentpathcode = BELOW_PATH;
-#ifdef DEBUG_PATH_TRAVERSAL
-          fprintf(stderr,"below path at: %d (%s), depth: %d\n",
-                  childindex, node->getName().getString(), curlen);
-#endif // DEBUG_PATH_TRAVERSAL
         }
       }
     }
@@ -1117,7 +1235,7 @@ SoAction::popCurPath(const PathCode prevpathcode)
   if ((PRIVATE(this)->appliedcode == PATH_LIST) && (prevpathcode == IN_PATH)) {
     if (PRIVATE(this)->applieddata.pathlistdata.compactlist) {
       PRIVATE(this)->applieddata.pathlistdata.compactlist->pop();
-      assert(PRIVATE(this)->applieddata.pathlistdata.compactlist->getDepth() == this->currentpath.getLength());
+      assert(PRIVATE(this)->applieddata.pathlistdata.compactlist->getDepth() == this->currentpath.getFullLength());
     }
   }
 }
@@ -1139,24 +1257,21 @@ SoAction::hasTerminated(void) const
 
 /*!
   Returns a pointer to the state of the action instance. The state
-  contains the current set of elements used during traversal.
+  contains the current set of elements used during traversal. Elements
+  enabled during traversal are available on the next outermost apply().
 */
 SoState *
 SoAction::getState(void) const
 {
-  // if a new element has been enabled, we need to recreate the state
-  if (this->state &&
-      (SoEnabledElementsList::getCounter() != PRIVATE(this)->prevenabledelementscounter)) {
-    SoAction * thisp = const_cast<SoAction*> (this);
-    delete thisp->state;
-    thisp->state = NULL;
-  }
-  if (this->state == NULL) {
-    // cast away constness to set state
-    const_cast<SoAction*>(this)->state =
-      new SoState(const_cast<SoAction*>(this), this->getEnabledElements().getElements());
-    SoActionP * thisp = const_cast<SoActionP *>(&PRIVATE(this).get());
-    thisp->prevenabledelementscounter = this->getEnabledElements().getCounter();
+  SoAction * owner = const_cast<SoAction *>(this);
+  SoActionP & action = PRIVATE(this).get();
+  if (action.applydepth == 0) discardStaleState(action, owner->state);
+  if (!this->state) {
+    const SoTypeList & elements = this->getEnabledElements().getElements();
+    const int counter = SoEnabledElementsList::getCounter();
+    owner->state = new SoState(owner, elements);
+    action.prevenabledelementscounter = counter;
+    action.stateinvalidated = false;
   }
   return this->state;
 }
@@ -1186,47 +1301,45 @@ SoAction::getCurPathTail(void)
 void
 SoAction::usePathCode(int & numindices, const int * & indices)
 {
-  int curlen = this->currentpath.getFullLength();
-
-  while (PRIVATE(this)->pathcodearray.getLength() < curlen) {
-    PRIVATE(this)->pathcodearray.append(new SbList<int>);
+  const int length = this->currentpath.getFullLength();
+  if (this->getWhatAppliedTo() == PATH_LIST) {
+    SoCompactPathList * compact = PRIVATE(this)->applieddata.pathlistdata.compactlist;
+    if (compact) {
+      assert(compact->getDepth() == length);
+      compact->getChildren(numindices, indices);
+      return;
+    }
   }
 
-  SbList <int> * myarray = PRIVATE(this)->pathcodearray[curlen-1];
-  myarray->truncate(0);
+  SbList<SbList<int> *> & codes = *PRIVATE(this)->activepathcodearray;
+  while (codes.getLength() < length) {
+    auto entries = std::unique_ptr<SbList<int>>(new SbList<int>);
+    codes.append(entries.get());
+    entries.release();
+  }
+  SbList<int> & current = *codes[length - 1];
+  current.truncate(0);
 
   if (this->getWhatAppliedTo() == PATH_LIST) {
-    if (PRIVATE(this)->applieddata.pathlistdata.compactlist) {
-      assert(PRIVATE(this)->applieddata.pathlistdata.compactlist->getDepth() == this->currentpath.getLength());
-      PRIVATE(this)->applieddata.pathlistdata.compactlist->getChildren(numindices, indices);
-    }
-    else {
-      // this might be very slow if the list contains a lot of
-      // paths. See comment in pushCurPath(int, SoNode*) about this.
-      const SoPathList * pl = PRIVATE(this)->applieddata.pathlistdata.pathlist;
-      int n = pl->getLength();
-      int previdx = -1;
-      myarray->truncate(0);
-      for (int i = 0; i < n; i++) {
-        const SoPath * path = (*pl)[i];
-        if (path->getFullLength() > curlen &&
-            path->containsPath(&this->currentpath)) {
-          int idx = path->getIndex(curlen);
-          if (idx != previdx) {
-            myarray->append(idx);
-            previdx = idx;
-          }
+    // In the fallback, collect the next child indices of all matching paths.
+    const SoPathList & paths = *PRIVATE(this)->applieddata.pathlistdata.pathlist;
+    int previous = -1;
+    for (int i = 0; i < paths.getLength(); ++i) {
+      const SoPath * path = paths[i];
+      if (path->getFullLength() > length && path->containsPath(&this->currentpath)) {
+        const int index = path->getIndex(length);
+        if (index != previous) {
+          current.append(index);
+          previous = index;
         }
       }
-      numindices = myarray->getLength();
-      indices = myarray->getArrayPtr();
     }
   }
   else {
-    numindices = 1;
-    myarray->append(PRIVATE(this)->applieddata.path->getIndex(curlen));
-    indices = myarray->getArrayPtr();
+    current.append(PRIVATE(this)->applieddata.path->getIndex(length));
   }
+  numindices = current.getLength();
+  indices = current.getArrayPtr();
 }
 
 /*!
@@ -1367,57 +1480,58 @@ SoAction::shouldCompactPathList(void) const
 }
 
 /*!
-  Store our state, traverse the given \a path, restore our state and
-  continue traversal.
- */
+  During an action traversal, visit the scene along the given \a path
+  using the active action and its state elements. The path and its nodes
+  must remain valid throughout the call. A null or empty path is ignored.
+
+  The traversal starts at the path's head and visits the subgraph below
+  its tail. The enclosing target and current path are restored when the
+  call returns or throws. A normal abort also terminates the enclosing
+  traversal. If traversal throws, the previous termination flag and state
+  stack depth are restored before propagating the exception.
+
+  \sa switchToNodeTraversal()
+*/
 void
 SoAction::switchToPathTraversal(SoPath * path)
 {
-  // Store current state.
-  SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
-  AppliedCode storedcode = PRIVATE(this)->appliedcode;
-  PathCode storedpathcode = this->currentpathcode;
-  SoTempPath storedpath = this->currentpath;
+  SoNode * root = path ? path->getHead() : nullptr;
+  if (!root) return;
 
-  // Start path traversal. Don't use beginTraversal() (the user might
-  // have overridden it).
+  SoActionSwitchScope scope(PRIVATE(this).get(), this->currentpath,
+                            this->currentpathcode);
+  path = scope.getTraversalPath(path);
   PRIVATE(this)->appliedcode = SoAction::PATH;
   PRIVATE(this)->applieddata.path = path;
-  this->currentpathcode = SoAction::IN_PATH;
-  this->traverse(path->getNode(0));
-
-  // Restore previous state.
-  this->currentpath = storedpath;
-  this->currentpathcode = storedpathcode;
-  PRIVATE(this)->applieddata = storeddata;
-  PRIVATE(this)->appliedcode = storedcode;
+  this->currentpathcode = path->getFullLength() > 1 ? IN_PATH : BELOW_PATH;
+  this->currentpath.setHead(root);
+  scope.traverse(*this, root, this->state);
 }
 
 /*!
-  Store our state, traverse the subgraph rooted at the given \a node,
-  restore our state and continue traversal.
- */
+  During an action traversal, visit the subgraph rooted at \a node
+  using the active action and its state elements. The node must remain
+  valid throughout the call. A null node is ignored.
+
+  The enclosing target and current path are restored when the call
+  returns or throws. A normal abort also terminates the enclosing
+  traversal. If traversal throws, the previous termination flag and state
+  stack depth are restored before propagating the exception.
+
+  \sa switchToPathTraversal()
+*/
 void
 SoAction::switchToNodeTraversal(SoNode * node)
 {
-  // Store current state.
-  SoActionP::AppliedData storeddata = PRIVATE(this)->applieddata;
-  AppliedCode storedcode = PRIVATE(this)->appliedcode;
-  PathCode storedpathcode = this->currentpathcode;
-  SoTempPath storedpath = this->currentpath;
+  if (!node) return;
 
+  SoActionSwitchScope scope(PRIVATE(this).get(), this->currentpath,
+                            this->currentpathcode);
   PRIVATE(this)->appliedcode = SoAction::NODE;
   PRIVATE(this)->applieddata.node = node;
-  this->currentpathcode = SoAction::NO_PATH;
-  this->currentpath.truncate(0);
-
-  this->traverse(node);
-
-  // Restore previous state.
-  this->currentpath = storedpath;
-  this->currentpathcode = storedpathcode;
-  PRIVATE(this)->applieddata = storeddata;
-  PRIVATE(this)->appliedcode = storedcode;
+  this->currentpathcode = NO_PATH;
+  this->currentpath.setHead(node);
+  scope.traverse(*this, node, this->state);
 }
 
 // *************************************************************************

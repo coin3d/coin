@@ -2946,28 +2946,44 @@ stl_writer_create(const char * filename, unsigned int flags)
 {
   stl_writer * writer;
   assert(filename != NULL);
-  writer = (stl_writer *) malloc(sizeof(stl_writer));
-  assert(writer);
+  writer = (stl_writer *) malloc(sizeof(*writer));
+  if (!writer) return NULL;
   writer->filename = (char *) malloc(strlen(filename)+1);
-  assert(writer->filename);
+  if (!writer->filename) {
+    free(writer);
+    return NULL;
+  }
   strcpy(writer->filename, filename);
   writer->flags = (flags & STL_PUBLIC_FLAGS);
-  if ( writer->flags & STL_BINARY ) {
-    writer->file = fopen(writer->filename, "wb");
-    assert(writer->file);
-    writer->linenum = 0;
-  } else {
-    writer->file = fopen(writer->filename, "w");
-    assert(writer->file);
-    writer->linenum = 1;
+  writer->file = fopen(filename, (writer->flags & STL_BINARY) ? "wb" : "w");
+  if (!writer->file) {
+    free(writer->filename);
+    free(writer);
+    return NULL;
   }
-  assert(writer->file);
+  writer->linenum = (writer->flags & STL_BINARY) ? 0 : 1;
   writer->facets = 0;
   writer->error = NULL;
   writer->facet = NULL;
   writer->info = NULL;
   return writer;
 } /* stl_writer_create() */
+
+static int
+stl_writer_write_header(stl_writer * writer)
+{
+  if (writer->flags & STL_BINARY) {
+    char header[84] = { 0 };
+    if (writer->info) {
+      size_t len = strlen(writer->info);
+      if (len > 80) len = 80;
+      memcpy(header, writer->info, len);
+    }
+    return fwrite(header, 1, sizeof(header), writer->file) == sizeof(header);
+  }
+  if (writer->info) return fprintf(writer->file, "solid %s\n", writer->info) >= 0;
+  return fprintf(writer->file, "solid\n") >= 0;
+}
 
 /* @stl_writer_destroy@
  */
@@ -2977,24 +2993,21 @@ stl_writer_destroy(stl_writer * writer)
 {
   assert(writer != NULL);
   assert(writer->file != NULL);
-  if ( writer->flags & STL_BINARY ) {
-    int writeok = 1;
+  int writeok = writer->error == NULL && !ferror(writer->file);
+  if (writeok && writer->facets == 0) writeok = stl_writer_write_header(writer);
+  if (writeok && (writer->flags & STL_BINARY)) {
     unsigned char bytes[4];
     bytes[3] = (writer->facets >> 24) & 0xff;
     bytes[2] = (writer->facets >> 16) & 0xff;
     bytes[1] = (writer->facets >> 8) & 0xff;
     bytes[0] = writer->facets & 0xff;
-    writeok &= !fflush(writer->file);
-    writeok &= !fseek(writer->file, 80, SEEK_SET);
-    writeok &= fwrite(bytes, 4, 1, writer->file);
-    if (!writeok) {
-      assert(!"failed to write binary STL facet count to header");
-    }
-  } else {
-    fprintf(writer->file, "endsolid\n");
-    writer->linenum++;
+    writeok = fflush(writer->file) == 0 &&
+              fseek(writer->file, 80, SEEK_SET) == 0 &&
+              fwrite(bytes, 1, sizeof(bytes), writer->file) == sizeof(bytes);
+  } else if (writeok) {
+    writeok = fprintf(writer->file, "endsolid\n") >= 0;
   }
-  fclose(writer->file);
+  if (fclose(writer->file) != 0) writeok = 0;
   writer->file = NULL;
   if ( writer->info != NULL ) {
     free(writer->info);
@@ -3006,7 +3019,7 @@ stl_writer_destroy(stl_writer * writer)
   }
   free(writer->filename);
   free(writer);
-  return STL_OK;
+  return writeok ? STL_OK : STL_ERROR;
 } /* stl_writer_destroy() */
 
 /* @stl_writer_flags@
@@ -3079,34 +3092,17 @@ stl_writer_put_facet(stl_writer * writer, stl_facet * facet)
   assert(writer->file != NULL);
   assert(facet);
 
-  if ( writer->facets == 0 ) {
-    /* write info */
-    if ( writer->flags & STL_BINARY ) {
-      /* FIXME: take color extension into account when constructing header */
-      char header[84];
-      memset(header, 0, 84);
-      if ( writer->info ) {
-        if ( strlen(writer->info) < 80 ) {
-          strcpy(header, writer->info);
-        }
-      }
-      if ( fwrite(header, 84, 1, writer->file) != 1 ) {
-        writer->error = "writing header failed";
-        return STL_ERROR;
-      }
-    } else {
-      if ( writer->info ) {
-        fprintf(writer->file, "solid %s\n", writer->info);
-        free(writer->info);
-        writer->info = NULL;
-      } else {
-        fprintf(writer->file, "solid\n");
-      }
-    }
+  if (writer->error) return STL_ERROR;
+  if (writer->facets == 0 && !stl_writer_write_header(writer)) {
+    writer->error = "writing header failed";
+    return STL_ERROR;
   }
 
-  if ( writer->flags & STL_BINARY ) {
-    stl_writer_put_binary_facet(writer, facet);
+  if (writer->flags & STL_BINARY) {
+    if (!stl_writer_put_binary_facet(writer, facet)) {
+      writer->error = "writing binary facet failed";
+      return STL_ERROR;
+    }
   } else {
     float x, y, z;
     stl_facet_get_normal(facet, &x, &y, &z);
@@ -3128,7 +3124,10 @@ stl_writer_put_facet(stl_writer * writer, stl_facet * facet)
     fprintf(writer->file, "  endfacet\n");
     writer->linenum++;
   }
-  // fflush(writer->file);
+  if (ferror(writer->file)) {
+    writer->error = "writing facet failed";
+    return STL_ERROR;
+  }
   writer->facets++;
   return STL_OK;
 } /* stl_writer_put_facet() */

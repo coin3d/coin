@@ -83,6 +83,7 @@ class SoOutput_FileWriter : public SoOutput_Writer {
 public:
   SoOutput_FileWriter(FILE * fp, const SbBool shouldclose);
   virtual ~SoOutput_FileWriter();
+  SbBool finish(void);
 
   size_t bytesInBuf(void) override;
   WriterType getType(void) const override;
@@ -123,6 +124,7 @@ class SoOutput_GZFileWriter : public SoOutput_Writer {
 public:
   SoOutput_GZFileWriter(FILE * fp, const SbBool shouldclose, const float level);
   virtual ~SoOutput_GZFileWriter();
+  SbBool finish(void);
 
   size_t bytesInBuf(void) override;
   WriterType getType(void) const override;
@@ -136,6 +138,7 @@ class SoOutput_BZ2FileWriter : public SoOutput_Writer {
 public:
   SoOutput_BZ2FileWriter(FILE * fp, const SbBool shouldclose, const float level);
   virtual ~SoOutput_BZ2FileWriter();
+  SbBool finish(void);
 
   size_t bytesInBuf(void) override;
   WriterType getType(void) const override;
@@ -144,6 +147,7 @@ public:
 public:
   void * bzfp;
   FILE * fp;
+  SbBool shouldclose;
   size_t writecounter;
 };
 

@@ -1,3 +1,11 @@
+# Exercise name lookup and reference count operations with concurrent callers.
+if(COIN_THREADSAFE)
+  find_package(Threads REQUIRED)
+  add_executable(CoinSoBaseConcurrentAccessTest SoBaseConcurrentAccessTest.cpp)
+  target_link_libraries(CoinSoBaseConcurrentAccessTest Coin Threads::Threads)
+  add_test(NAME SoBaseConcurrentAccess COMMAND CoinSoBaseConcurrentAccessTest)
+endif()
+
 # This regression test exercises limit handling without an OpenGL display.
 add_executable(CoinPbufferLimitsTest PbufferLimitsTest.cpp)
 target_include_directories(CoinPbufferLimitsTest PRIVATE ${PROJECT_SOURCE_DIR}/src)
@@ -6,6 +14,7 @@ add_test(NAME PbufferLimits COMMAND CoinPbufferLimitsTest)
 include(cc-list/Tests.cmake)
 include(glglue-lifetime/Tests.cmake)
 include(action-apply-exceptions/Tests.cmake)
+include(action-multihead/Tests.cmake)
 include(gl-render-exceptions/Tests.cmake)
 include(scene-texture-background/Tests.cmake)
 include(scene-texture-transparency/Tests.cmake)
@@ -782,6 +791,14 @@ target_include_directories(SoPathChildAppendTest PRIVATE
   ${COIN_TARGET_INCLUDE_DIRECTORIES})
 add_test(NAME SoPathChildAppend COMMAND SoPathChildAppendTest)
 
+add_executable(SoBaseReadRollbackTest SoBaseReadRollbackTest.cpp)
+target_link_libraries(SoBaseReadRollbackTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+target_include_directories(SoBaseReadRollbackTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include
+  ${PROJECT_BINARY_DIR}/include
+  ${COIN_TARGET_INCLUDE_DIRECTORIES})
+add_test(NAME SoBaseReadRollback COMMAND SoBaseReadRollbackTest)
+
 set(COIN_XML_TRANSACTION_TEST_DIRECTORY
   "${CMAKE_CURRENT_BINARY_DIR}/xml-transactional-read")
 file(MAKE_DIRECTORY "${COIN_XML_TRANSACTION_TEST_DIRECTORY}")
@@ -1113,6 +1130,13 @@ if(WIN32)
     ENVIRONMENT
       "COIN_VBO=1;COIN_VERTEX_ARRAYS=1;COIN_VBO_MIN_LIMIT=20;COIN_VBO_MAX_LIMIT=100000000;COIN_GL_DISABLE_VBO=0")
 endif()
+
+add_executable(CoinIOWaveContractsTest SoIOWaveContractsTest.cpp)
+target_link_libraries(CoinIOWaveContractsTest Coin)
+add_test(NAME SoFieldContainerSetPartial COMMAND CoinIOWaveContractsTest set)
+add_test(NAME SoInputAfterCleanup COMMAND CoinIOWaveContractsTest cleanup)
+add_test(NAME SoOutputWriteStatus COMMAND CoinIOWaveContractsTest output)
+add_test(NAME SoSTLWriteStatus COMMAND CoinIOWaveContractsTest stl)
 
 # These legacy GL traversal tests use Coin's compatibility context directly
 # and do not depend on the optional CoinRender library.
