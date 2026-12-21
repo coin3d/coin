@@ -405,7 +405,7 @@ CoinOffscreenGLCanvas::readPixels(uint8_t * dst,
   assert((nrcomponents >= 1) && (nrcomponents <= 4));
 
   if (nrcomponents < 3) {
-    unsigned char * tmp = new unsigned char[vpdims[0]*vpdims[1]*4];
+    unsigned char * tmp = new unsigned char[size_t(vpdims[0]) * vpdims[1] * 4];
     glReadPixels(0, 0, vpdims[0], vpdims[1],
                  nrcomponents == 1 ? GL_RGB : GL_RGBA, GL_UNSIGNED_BYTE, tmp);
 
