@@ -1141,6 +1141,7 @@ var hierarchy =
     [ "SoActionP *", "classSoActionP_01_5.html", null ],
     [ "SoBoxHighlightRenderActionP *", "classSoBoxHighlightRenderActionP_01_5.html", null ],
     [ "SoCallbackActionP *", "classSoCallbackActionP_01_5.html", null ],
+    [ "SoGetBoundingBoxActionP *", "classSoGetBoundingBoxActionP_01_5.html", null ],
     [ "SoGlobalSimplifyActionP *", "classSoGlobalSimplifyActionP_01_5.html", null ],
     [ "SoMaterialP *", "classSoMaterialP_01_5.html", null ],
     [ "SoShapeSimplifyActionP *", "classSoShapeSimplifyActionP_01_5.html", null ],

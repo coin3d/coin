@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['e_0',['e',['../classSoCalculator.html#afdc2df292e3699506ac21beb4d34a8d8',1,'SoCalculator']]],
-  ['e_1',['E',['../classSoCalculator.html#a28491e70e17ab85cd83c672b09c72896',1,'SoCalculator']]],
+  ['e_0',['E',['../classSoCalculator.html#a28491e70e17ab85cd83c672b09c72896',1,'SoCalculator']]],
+  ['e_1',['e',['../classSoCalculator.html#afdc2df292e3699506ac21beb4d34a8d8',1,'SoCalculator']]],
   ['elements_2',['elements',['../structcc__xml__limits.html#acc4fdbfdb1ae7a360c113fa47fefcaff',1,'cc_xml_limits']]],
   ['emissivecolor_3',['emissiveColor',['../classSoVRMLMaterial.html#a163db289a2fb0035cba31b71040a1dfa',1,'SoVRMLMaterial::emissiveColor'],['../classSoMaterial.html#ad6bfbb0005031395237fb06e805d3be6',1,'SoMaterial::emissiveColor']]],
   ['enable_4',['enable',['../classSoGate.html#a58ba8cba7b7a0485378bca24de4ddca0',1,'SoGate']]],

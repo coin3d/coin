@@ -544,6 +544,7 @@ Protected Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>Applies action to the graphs defined by <em>pathlist</em>. If <em>obeysrules</em> is set to <code>TRUE</code>, <em>pathlist</em> must obey the following four conditions (which is the case for path lists returned from search actions for non-group nodes and path lists returned from picking actions):</p>
 <p>All paths must start at the same head node. All paths must be sorted in traversal order. The paths must be unique. No path can continue through the end point of another path.</p>
+<p>Null entries and paths without head nodes are ignored. A list with no remaining paths is ignored entirely.</p>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a8f922db782cb971042da8adc64f61d47">SoAction::apply(SoPath * path)</a> </dd></dl>
 
 <p>Reimplemented in <a class="el" href="classSoBoxHighlightRenderAction.html#aa5f62232a79b7e4008bff7928fbfbf97">SoBoxHighlightRenderAction</a>, <a class="el" href="classSoLineHighlightRenderAction.html#a5bd4fbf0c56168d399c5715af702c66a">SoLineHighlightRenderAction</a>, <a class="el" href="classSoReorganizeAction.html#a729ceae3887a4c040c463f9d68a75607">SoReorganizeAction</a>, <a class="el" href="classSoSimplifyAction.html#abe05fb3ae0a95694fcf51fe71bf4d18d">SoSimplifyAction</a>, <a class="el" href="classSoToVRML2Action.html#a9ee48834428c63f01a3094de9434ab3a">SoToVRML2Action</a>, <a class="el" href="classSoToVRMLAction.html#a7df2bc11632ae87d1503616293b3fc95">SoToVRMLAction</a>, <a class="el" href="classSoVectorizeAction.html#a9ff754f8135834db94b4ddb64b8cfe73">SoVectorizeAction</a>, and <a class="el" href="classSoIntersectionDetectionAction.html#aa6f15ea536b66b31ec3868deb4706fde">SoIntersectionDetectionAction</a>.</p>
@@ -564,7 +565,7 @@ Protected Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Applies this action object to the same as <em>beingApplied</em> is being applied to.</p>
+<p>Applies this action object to the same as <em>beingApplied</em> is being applied to. A null action, or an action with no current target, is ignored. If the target is a path list, the original list is used.</p>
 <p>This function is an extension for Coin, and it is not available in the original SGI Open Inventor <a class="el" href="classSbList.html#ab18cad4eb2d06030cd564917a8c331f4">v2.1</a> API.<br  />
  </p><dl class="section since"><dt>Since</dt><dd>Coin <a class="el" href="classSbList.html#ab18cad4eb2d06030cd564917a8c331f4">2.1</a> </dd></dl>
 
@@ -623,7 +624,7 @@ Protected Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>Applies the action to the parts of the graph defined by <em>path</em>.</p>
 <p>Note that an <a class="el" href="classSoPath.html" title="The SoPath class is a container class for traversal path descriptions.">SoPath</a> will also contain all nodes that may influence e.g. geometry nodes in the path. So for instance applying an <a class="el" href="classSoGLRenderAction.html" title="The SoGLRenderAction class renders the scene graph with OpenGL calls.">SoGLRenderAction</a> on an <a class="el" href="classSoPath.html" title="The SoPath class is a container class for traversal path descriptions.">SoPath</a> will render that path as expected in the view, where geometry will get its materials, textures, and other appearance settings correctly.</p>
-<p>If the <em>path</em> ends in an <a class="el" href="classSoGroup.html" title="The SoGroup class is a node which managed other node instances.">SoGroup</a> node, the action will also traverse the tail node's children. </p>
+<p>If the <em>path</em> ends in an <a class="el" href="classSoGroup.html" title="The SoGroup class is a node which managed other node instances.">SoGroup</a> node, the action will also traverse the tail node's children. A null path or a path with no head node is ignored. </p>
 
 <p>Reimplemented in <a class="el" href="classSoBoxHighlightRenderAction.html#aa6a37c62759bc2398782b705fc0a5435">SoBoxHighlightRenderAction</a>, <a class="el" href="classSoLineHighlightRenderAction.html#a4471783bc2dd48a5e8545766dbdd541b">SoLineHighlightRenderAction</a>, <a class="el" href="classSoReorganizeAction.html#a1da6077b9f125bf9d45976a625c1f177">SoReorganizeAction</a>, <a class="el" href="classSoSimplifyAction.html#a28a644ad67522fc50168b025117e8837">SoSimplifyAction</a>, <a class="el" href="classSoToVRML2Action.html#a03f59b97d9508cf463acbf18f8ad1177">SoToVRML2Action</a>, <a class="el" href="classSoToVRMLAction.html#aaa3189b4a7f049d4c9ebd54cc9ec4eb7">SoToVRMLAction</a>, <a class="el" href="classSoVectorizeAction.html#adaaf08982dbd065c930a82ba4b2f67e2">SoVectorizeAction</a>, and <a class="el" href="classSoIntersectionDetectionAction.html#a9088f01b5f83d2a4f943d5b3ba4ff655">SoIntersectionDetectionAction</a>.</p>
 
@@ -985,7 +986,7 @@ Protected Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Returns a pointer to the state of the action instance. The state contains the current set of elements used during traversal. </p>
+<p>Returns a pointer to the state of the action instance. The state contains the current set of elements used during traversal. Elements enabled during traversal are available on the next outermost <a class="el" href="#ad2d6ddb297b3a1f5b80026db5fd5e616">apply()</a>. </p>
 
 </div>
 </div>
@@ -1144,7 +1145,7 @@ Protected Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Invalidates the state, forcing it to be recreated at the next <a class="el" href="#ad2d6ddb297b3a1f5b80026db5fd5e616">apply()</a> invocation. </p>
+<p>Invalidates the state. During traversal, recreation is deferred until the next outermost <a class="el" href="#ad2d6ddb297b3a1f5b80026db5fd5e616">apply()</a> invocation. </p>
 
 <p>Reimplemented in <a class="el" href="classSoGLRenderAction.html#a29faf41b22a6e7230e8c6c764c9c5cf7">SoGLRenderAction</a>.</p>
 
@@ -1397,7 +1398,9 @@ Protected Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Store our state, traverse the subgraph rooted at the given <em>node</em>, restore our state and continue traversal. </p>
+<p>During an action traversal, visit the subgraph rooted at <em>node</em> using the active action and its state elements. The node must remain valid throughout the call. A null node is ignored.</p>
+<p>The enclosing target and current path are restored when the call returns or throws. A normal abort also terminates the enclosing traversal. If traversal throws, the previous termination flag and state stack depth are restored before propagating the exception.</p>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#a4285818426cf039bd556b537398d9ece">switchToPathTraversal()</a> </dd></dl>
 
 </div>
 </div>
@@ -1415,7 +1418,9 @@ Protected Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Store our state, traverse the given <em>path</em>, restore our state and continue traversal. </p>
+<p>During an action traversal, visit the scene along the given <em>path</em> using the active action and its state elements. The path and its nodes must remain valid throughout the call. A null or empty path is ignored.</p>
+<p>The traversal starts at the path's head and visits the subgraph below its tail. The enclosing target and current path are restored when the call returns or throws. A normal abort also terminates the enclosing traversal. If traversal throws, the previous termination flag and state stack depth are restored before propagating the exception.</p>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#accfc280f70bc8f888f61890f07a4aac2">switchToNodeTraversal()</a> </dd></dl>
 
 </div>
 </div>
@@ -1518,7 +1523,7 @@ Protected Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoAction.html">SoAction</a></li>
-    <li class="footer">Generated on Mon Dec 21 2026 17:15:58 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Mon Dec 21 2026 19:01:40 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>

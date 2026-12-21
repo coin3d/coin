@@ -293,25 +293,26 @@ $(function(){initNavTree('SoAction_8h_source.html',''); initResizable(); });
 <div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>  <a class="code hl_enumeration" href="classSoAction.html#a0942e2ce7d88ebc8e7cd10cf26310c67">PathCode</a> currentpathcode;</div>
 <div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span> </div>
 <div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>  <a class="code hl_class" href="classSbPimplPtr.html">SbPimplPtr&lt;SoActionP&gt;</a> pimpl;</div>
-<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span> </div>
-<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>  <span class="comment">// NOT IMPLEMENTED:</span></div>
-<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>  <a class="code hl_class" href="classSoAction.html">SoAction</a>(<span class="keyword">const</span> <a class="code hl_class" href="classSoAction.html">SoAction</a> &amp; rhs);</div>
-<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>  <a class="code hl_class" href="classSoAction.html">SoAction</a> &amp; operator = (<span class="keyword">const</span> <a class="code hl_class" href="classSoAction.html">SoAction</a> &amp; rhs);</div>
-<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>}; <span class="comment">// SoAction</span></div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>  <span class="keyword">friend</span> <span class="keyword">class </span>SoActionP;</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>  <a class="code hl_class" href="classSbPimplPtr.html">SbPimplPtr&lt;SoActionP&gt;</a> pimpl;</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span> </div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>  <span class="comment">// NOT IMPLEMENTED:</span></div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>  <a class="code hl_class" href="classSoAction.html">SoAction</a>(<span class="keyword">const</span> <a class="code hl_class" href="classSoAction.html">SoAction</a> &amp; rhs);</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>  <a class="code hl_class" href="classSoAction.html">SoAction</a> &amp; operator = (<span class="keyword">const</span> <a class="code hl_class" href="classSoAction.html">SoAction</a> &amp; rhs);</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>}; <span class="comment">// SoAction</span></div>
 </div>
-<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span> </div>
-<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span><span class="comment">// inline methods</span></div>
-<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span> </div>
-<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span><span class="keyword">inline</span> <a class="code hl_enumeration" href="classSoAction.html#a0942e2ce7d88ebc8e7cd10cf26310c67">SoAction::PathCode</a></div>
-<div class="foldopen" id="foldopen00172" data-start="{" data-end="}">
-<div class="line"><a id="l00172" name="l00172"></a><span class="lineno"><a class="line" href="classSoAction.html#ac2b14e6d8f2d1a290c7d8bc90bc9f410">  172</a></span><a class="code hl_function" href="classSoAction.html#ac2b14e6d8f2d1a290c7d8bc90bc9f410">SoAction::getCurPathCode</a>(<span class="keywordtype">void</span>)<span class="keyword"> const</span></div>
-<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span><span class="keyword"></span>{</div>
-<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>  <span class="keywordflow">return</span> this-&gt;currentpathcode;</div>
-<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>}</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span> </div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span><span class="comment">// inline methods</span></div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span> </div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span><span class="keyword">inline</span> <a class="code hl_enumeration" href="classSoAction.html#a0942e2ce7d88ebc8e7cd10cf26310c67">SoAction::PathCode</a></div>
+<div class="foldopen" id="foldopen00173" data-start="{" data-end="}">
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno"><a class="line" href="classSoAction.html#ac2b14e6d8f2d1a290c7d8bc90bc9f410">  173</a></span><a class="code hl_function" href="classSoAction.html#ac2b14e6d8f2d1a290c7d8bc90bc9f410">SoAction::getCurPathCode</a>(<span class="keywordtype">void</span>)<span class="keyword"> const</span></div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span><span class="keyword"></span>{</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>  <span class="keywordflow">return</span> this-&gt;currentpathcode;</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>}</div>
 </div>
-<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span> </div>
-<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span><span class="preprocessor">#endif </span><span class="comment">// !COIN_SOACTION_H</span></div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span> </div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span><span class="preprocessor">#endif </span><span class="comment">// !COIN_SOACTION_H</span></div>
 <div class="ttc" id="aclassSbPimplPtr_html"><div class="ttname"><a href="classSbPimplPtr.html">SbPimplPtr</a></div><div class="ttdef"><b>Definition</b> SbPimplPtr.h:55</div></div>
 <div class="ttc" id="aclassSoActionMethodList_html"><div class="ttname"><a href="classSoActionMethodList.html">SoActionMethodList</a></div><div class="ttdoc">The SoActionMethodList class contains function pointers for action methods.</div><div class="ttdef"><b>Definition</b> SoActionMethodList.h:44</div></div>
 <div class="ttc" id="aclassSoAction_html"><div class="ttname"><a href="classSoAction.html">SoAction</a></div><div class="ttdoc">The SoAction class is the base class for all traversal actions.</div><div class="ttdef"><b>Definition</b> SoAction.h:77</div></div>
@@ -320,7 +321,7 @@ $(function(){initNavTree('SoAction_8h_source.html',''); initResizable(); });
 <div class="ttc" id="aclassSoAction_html_a1c1dcf644f0e8bc1acd92f9cd8c917d3"><div class="ttname"><a href="classSoAction.html#a1c1dcf644f0e8bc1acd92f9cd8c917d3">SoAction::AppliedCode</a></div><div class="ttdeci">AppliedCode</div><div class="ttdef"><b>Definition</b> SoAction.h:82</div></div>
 <div class="ttc" id="aclassSoAction_html_a364ad60918a4d20ebdc9635457fe331c"><div class="ttname"><a href="classSoAction.html#a364ad60918a4d20ebdc9635457fe331c">SoAction::getTypeId</a></div><div class="ttdeci">virtual SoType getTypeId(void) const =0</div></div>
 <div class="ttc" id="aclassSoAction_html_a5b4ccb851346b95c3c3562b1824d258b"><div class="ttname"><a href="classSoAction.html#a5b4ccb851346b95c3c3562b1824d258b">SoAction::state</a></div><div class="ttdeci">SoState * state</div><div class="ttdef"><b>Definition</b> SoAction.h:140</div></div>
-<div class="ttc" id="aclassSoAction_html_ac2b14e6d8f2d1a290c7d8bc90bc9f410"><div class="ttname"><a href="classSoAction.html#ac2b14e6d8f2d1a290c7d8bc90bc9f410">SoAction::getCurPathCode</a></div><div class="ttdeci">PathCode getCurPathCode(void) const</div><div class="ttdef"><b>Definition</b> SoAction.h:172</div></div>
+<div class="ttc" id="aclassSoAction_html_ac2b14e6d8f2d1a290c7d8bc90bc9f410"><div class="ttname"><a href="classSoAction.html#ac2b14e6d8f2d1a290c7d8bc90bc9f410">SoAction::getCurPathCode</a></div><div class="ttdeci">PathCode getCurPathCode(void) const</div><div class="ttdef"><b>Definition</b> SoAction.h:173</div></div>
 <div class="ttc" id="aclassSoEnabledElementsList_html"><div class="ttname"><a href="classSoEnabledElementsList.html">SoEnabledElementsList</a></div><div class="ttdoc">The SoEnabledElementsList class is a container for type info for element types that are enabled in ac...</div><div class="ttdef"><b>Definition</b> SoEnabledElementsList.h:38</div></div>
 <div class="ttc" id="aclassSoNode_html"><div class="ttname"><a href="classSoNode.html">SoNode</a></div><div class="ttdoc">The SoNode class is the base class for nodes used in scene graphs.</div><div class="ttdef"><b>Definition</b> SoNode.h:56</div></div>
 <div class="ttc" id="aclassSoPathList_html"><div class="ttname"><a href="classSoPathList.html">SoPathList</a></div><div class="ttdoc">The SoPathList class is a container for pointers to SoPath objects.</div><div class="ttdef"><b>Definition</b> SoPathList.h:40</div></div>
@@ -334,7 +335,7 @@ $(function(){initNavTree('SoAction_8h_source.html',''); initResizable(); });
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a></li><li class="navelem"><a class="el" href="dir_469ed70aca823fd8322768ad54869f94.html">Inventor</a></li><li class="navelem"><a class="el" href="dir_4be02981134b54e3e345677ce1882bfe.html">actions</a></li><li class="navelem"><b>SoAction.h</b></li>
-    <li class="footer">Generated on Mon Dec 21 2026 17:15:57 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Mon Dec 21 2026 19:01:39 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
