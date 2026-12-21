@@ -1130,3 +1130,10 @@ if(WIN32)
     ENVIRONMENT
       "COIN_VBO=1;COIN_VERTEX_ARRAYS=1;COIN_VBO_MIN_LIMIT=20;COIN_VBO_MAX_LIMIT=100000000;COIN_GL_DISABLE_VBO=0")
 endif()
+
+add_executable(CoinIOWaveContractsTest SoIOWaveContractsTest.cpp)
+target_link_libraries(CoinIOWaveContractsTest Coin)
+add_test(NAME SoFieldContainerSetPartial COMMAND CoinIOWaveContractsTest set)
+add_test(NAME SoInputAfterCleanup COMMAND CoinIOWaveContractsTest cleanup)
+add_test(NAME SoOutputWriteStatus COMMAND CoinIOWaveContractsTest output)
+add_test(NAME SoSTLWriteStatus COMMAND CoinIOWaveContractsTest stl)
