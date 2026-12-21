@@ -466,9 +466,22 @@ SoBase::PImpl::readBaseInstance(SoInput * in, const SbName & classname,
   if (needupgrade) {
     SoBase * oldbase = base;
     oldbase->ref();
+    const SbName oldname = oldbase->getName();
     base = SoUpgrader::createUpgrade(oldbase);
     assert(base && "should never happen (since needupgrade == TRUE)");
     oldbase->unref();
+    if (base) {
+      if (oldname != SbName::empty()) {
+        base->setName(oldname);
+      }
+      if (!(!refname)) {
+        in->addReference(refname, base, FALSE);
+      }
+    }
+    else {
+      if (!(!refname)) { in->removeReference(refname); }
+      goto failed;
+    }
   }
 
   if (base->isOfType(SoProtoInstance::getClassTypeId())) {
