@@ -1137,3 +1137,12 @@ add_test(NAME SoFieldContainerSetPartial COMMAND CoinIOWaveContractsTest set)
 add_test(NAME SoInputAfterCleanup COMMAND CoinIOWaveContractsTest cleanup)
 add_test(NAME SoOutputWriteStatus COMMAND CoinIOWaveContractsTest output)
 add_test(NAME SoSTLWriteStatus COMMAND CoinIOWaveContractsTest stl)
+
+add_executable(CoinIOAutoloadBufferTest SoIOAutoloadBufferTest.cpp)
+target_link_libraries(CoinIOAutoloadBufferTest PRIVATE Coin)
+add_test(NAME SoForeignFileKitAutoloadProgress COMMAND CoinIOAutoloadBufferTest autoload)
+add_test(NAME SoOutputReallocPreservesBuffer COMMAND CoinIOAutoloadBufferTest buffer)
+set_tests_properties(SoForeignFileKitAutoloadProgress PROPERTIES TIMEOUT 10)
+add_test(NAME SoForeignFileKitAutoloadDisabled COMMAND CoinIOAutoloadBufferTest autoload)
+set_tests_properties(SoForeignFileKitAutoloadDisabled PROPERTIES
+  ENVIRONMENT "COIN_NO_SOTYPE_DYNLOAD=1" TIMEOUT 10)
