@@ -595,7 +595,8 @@ Additional Inherited Members</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The <a class="el" href="classSoShape.html" title="The SoShape class is the superclass for geometry shapes.">SoShape</a> class is the superclass for geometry shapes. </p>
-<p>The node types which have actual geometry to render inherit this class. For convenience, the <a class="el" href="classSoShape.html" title="The SoShape class is the superclass for geometry shapes.">SoShape</a> class contains various common code used by the subclasses. </p>
+<p>The node types which have actual geometry to render inherit this class. For convenience, the <a class="el" href="classSoShape.html" title="The SoShape class is the superclass for geometry shapes.">SoShape</a> class contains various common code used by the subclasses.</p>
+<p>Default texture mapping can retain its object-space bounds, generated coordinates and VBO resources between renders. Shape notifications and scene-state dependencies determine whether those results can be reused. Each shape retains one current mapping; active draws keep their storage alive independently of later cache replacements. Generated arrays store S and T using the texture bundle's normalization, with homogeneous sources first converted to Cartesian coordinates. </p>
 </div><h2 class="groupheader">Member Enumeration Documentation</h2>
 <a id="a997e88ea175786836687c5f2e99aebc7" name="a997e88ea175786836687c5f2e99aebc7"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a997e88ea175786836687c5f2e99aebc7">&#9670;&#160;</a></span>TriangleShape</h2>
@@ -2003,7 +2004,7 @@ this-&gt;endShape();
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoShape.html">SoShape</a></li>
-    <li class="footer">Generated on Mon Dec 21 2026 17:03:58 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Mon Dec 21 2026 17:09:02 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
