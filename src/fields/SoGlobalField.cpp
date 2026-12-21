@@ -324,14 +324,22 @@ SoGlobalField::readInstance(SoInput * in, unsigned short COIN_UNUSED_ARG(flags))
   inherited::setName(fieldname);
 
   SoField * f = static_cast<SoField *>(fieldtype.createInstance());
+  // Set container before reading so SoField::setContainer()'s
+  // setDefault(TRUE) does not clobber the non-default state set by
+  // SoField::read(). Suppress notifications while classfielddata is
+  // not yet populated.
+  f->setContainer(this);
+  const SbBool oldnotify = f->enableNotify(FALSE);
   if (!f->read(in, fieldname)) {
+    f->enableNotify(oldnotify);
+    f->setContainer(NULL);
     delete f;
     return FALSE;
   }
 
-  f->setContainer(this);
   this->classfielddata = new SoFieldData;
   this->classfielddata->addField(this, fieldname, f);
+  f->enableNotify(oldnotify);
 
 #undef READ_VAL
 
