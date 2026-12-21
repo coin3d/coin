@@ -55,6 +55,7 @@
 #include <Inventor/sensors/SoNodeSensor.h>
 
 #include "tidbitsp.h"
+#include "fields/SoFieldContainerCopyP.h"
 #include "misc/SbHash.h"
 #include "threads/threadsutilp.h"
 
@@ -256,7 +257,7 @@ void
 SoProtoInstance::copyFieldData(const SoFieldData * src)
 {
   const int n = src->getNumFields();
-  SoFieldContainer::initCopyDict();
+  SoFieldContainerCopyDictScope copydict;
   for (int i = 0; i < n; i++) {
     SoField * f = src->getField(PRIVATE(this)->protodef, i);
     SoField * cp = (SoField*) f->getTypeId().createInstance();
@@ -270,7 +271,7 @@ SoProtoInstance::copyFieldData(const SoFieldData * src)
     cp->setFieldType(f->getFieldType());
     cp->setDefault(f->isDefault());
   }
-  SoFieldContainer::copyDone();
+  copydict.finish();
 }
 
 //
