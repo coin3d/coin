@@ -376,6 +376,9 @@ SoFieldContainer::copyFieldValues(const SoFieldContainer * container,
 
   The fields must be in the same format as the Open Inventor file
   format.  \c TRUE is returned upon success, and \c FALSE otherwise.
+  Changes are applied as they are read. If parsing fails, earlier
+  assignments and connections remain in effect. The field being read
+  when the error occurs may also have changed.
 
   \sa get()
  */
@@ -561,6 +564,9 @@ SoFieldContainer::isNotifyEnabled(void) const
 
   The fields must be in the same format as the Open Inventor file
   format.  \c TRUE is returned upon success, and \c FALSE otherwise.
+  Changes are applied as they are read. If parsing fails, earlier
+  assignments and connections remain in effect. The field being read
+  when the error occurs may also have changed.
 
   We use the reference dictionary provided by \a in.
 
