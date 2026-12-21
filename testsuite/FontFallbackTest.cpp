@@ -23,6 +23,14 @@ int main() {
   if(cc_glyph3d_getcoords(glyph3)!=cc_glyph3d_getcoords(q3)) {++failures;std::fprintf(stderr,"FAIL 3D replacement U+%x\n",value);}
   cc_glyph2d_unref(glyph);cc_glyph3d_unref(glyph3);
  }
+ auto *space3=cc_glyph3d_ref(' ',&spec);
+ auto *nbsp3=cc_glyph3d_ref(0xa0,&spec);
+ ++cases;
+ if(cc_glyph3d_getfaceindices(nbsp3)[0]>=0 ||
+    cc_glyph3d_getcoords(nbsp3)!=cc_glyph3d_getcoords(space3)) {
+  ++failures;std::fprintf(stderr,"FAIL 3D non-breaking space fallback\n");
+ }
+ cc_glyph3d_unref(nbsp3);cc_glyph3d_unref(space3);
  auto *latin=cc_glyph2d_ref(0xe9,&spec,0);
  ++cases;if(cc_glyph2d_getbitmap(latin,size,offset)==qp)++failures;
  cc_glyph2d_unref(latin); cc_glyph2d_unref(a);cc_glyph2d_unref(q);cc_glyph3d_unref(q3);
