@@ -33,7 +33,7 @@ main(void)
   {
     SoInput input;
     char value = 0;
-    if (input.read(value)) result = 1;
+    if (input.read(value) || !input.hasReadError()) result = 1;
 
     // The buffer has no FILE, and must not be mistaken for the unavailable
     // stdin and discarded when pushing another file.
