@@ -297,8 +297,6 @@ extern "C" {
 #endif
 
 static cc_list * gl_instance_created_cblist = NULL;
-static int COIN_MAXIMUM_TEXTURE2_SIZE = -1;
-static int COIN_MAXIMUM_TEXTURE3_SIZE = -1;
 static cc_glglue_offscreen_cb_functions* offscreen_cb = NULL;
 #if defined(HAVE_AGL)
 static int COIN_USE_AGL = -1;
@@ -315,6 +313,36 @@ glglue_resolve_envvar(const char * txt)
 {
   const char * val = coin_getenv(txt);
   return val ? atoi(val) : 0;
+}
+
+struct glglue_texture_size_limits {
+  int texture2;
+  int texture3;
+};
+
+static int
+glglue_parse_texture_size_limit(const char * value)
+{
+  if (value == NULL || value[0] == '\0') return 0;
+
+  int result = 0;
+  for (const char * ptr = value; ptr[0] != '\0'; ptr++) {
+    if (ptr[0] < '0' || ptr[0] > '9') return 0;
+    const int digit = ptr[0] - '0';
+    if (result > (INT_MAX - digit) / 10) return 0;
+    result = result * 10 + digit;
+  }
+  return result > 0 ? result : 0;
+}
+
+static const glglue_texture_size_limits &
+glglue_get_texture_size_limits(void)
+{
+  static const glglue_texture_size_limits limits = {
+    glglue_parse_texture_size_limit(coin_getenv("COIN_MAXIMUM_TEXTURE2_SIZE")),
+    glglue_parse_texture_size_limit(coin_getenv("COIN_MAXIMUM_TEXTURE3_SIZE"))
+  };
+  return limits;
 }
 
 /* Returns a flag which indicates whether or not to allow the use of
@@ -2135,7 +2163,7 @@ static void check_force_agl()
 #endif
 }
 
-static void check_egl()
+static void check_egl(bool COIN_UNUSED_ARG(allow_default) = true)
 {
 #if !defined(HAVE_EGL)
   COIN_USE_EGL = 0;
@@ -2171,6 +2199,9 @@ static void check_egl()
       return;
     }
 
+    // Leave detection open if an offscreen context has not been created yet.
+    if (!allow_default) return;
+
     // Use GLX by default if could not detect any current context
     COIN_USE_EGL = 0;
     cc_debugerror_postwarning("check_egl", "Could not detect EGL or GLX context, using GLX as default.");
@@ -2192,17 +2223,6 @@ cc_glglue_instance(int contextid)
 
   CC_SYNC_BEGIN(cc_glglue_instance);
 
-  /* check environment variables */
-  if (COIN_MAXIMUM_TEXTURE2_SIZE == 0) {
-    const char * env = coin_getenv("COIN_MAXIMUM_TEXTURE2_SIZE");
-    if (env) COIN_MAXIMUM_TEXTURE2_SIZE = atoi(env);
-    else COIN_MAXIMUM_TEXTURE2_SIZE = -1;
-  }
-  if (COIN_MAXIMUM_TEXTURE3_SIZE == 0) {
-    const char * env = coin_getenv("COIN_MAXIMUM_TEXTURE3_SIZE");
-    if (env) COIN_MAXIMUM_TEXTURE3_SIZE = atoi(env);
-    else COIN_MAXIMUM_TEXTURE3_SIZE = -1;
-  }
   check_force_agl();
   check_egl();
 
@@ -4423,7 +4443,25 @@ cc_glglue_context_create_offscreen(unsigned int width, unsigned int height)
   return wglglue_context_create_offscreen(width, height);
 #else
 #if defined(HAVE_EGL)
+    // Offscreen rendering can create the first context in the process.
+    check_egl(false);
     if (COIN_USE_EGL > 0) return eglglue_context_create_offscreen(width, height);
+#if defined(HAVE_GLX)
+    if (COIN_USE_EGL < 0) {
+      // Preserve the GLX default on X11. Without a usable X display,
+      // try EGL and leave detection open if neither backend succeeds.
+      const char * display = coin_getenv("DISPLAY");
+      if (display && display[0]) {
+        if (void * ctx = glxglue_context_create_offscreen(width, height)) {
+          COIN_USE_EGL = 0;
+          return ctx;
+        }
+      }
+      void * ctx = eglglue_context_create_offscreen(width, height);
+      if (ctx) COIN_USE_EGL = 1;
+      return ctx;
+    }
+#endif
 #endif
 #if defined(HAVE_GLX)
     return glxglue_context_create_offscreen(width, height);
@@ -4577,10 +4615,6 @@ cc_glglue_context_max_dimensions(unsigned int * width, unsigned int * height)
                            "query by making a dummy offscreen context");
   }
 
-  cached = TRUE; /* Flip flag on first run. Note: it doesn't matter
-                    that the detection below might fail -- as we
-                    should report <0,0> on consecutive runs. */
-
   /* The below calls *can* fail, due to e.g. lack of resources, or no
      usable visual for the GL context. We try to handle gracefully.
      This is straightforward to do here, simply returning dimensions
@@ -4716,10 +4750,10 @@ cc_glglue_context_max_dimensions(unsigned int * width, unsigned int * height)
                            *width, *height);
   }
 
-  /* cache values for next invocation */
-
+  /* An unavailable backend or a failed allocation can be temporary. */
   dim[0] = *width;
   dim[1] = *height;
+  cached = dim[0] > 0 && dim[1] > 0;
 }
 
 SbBool
@@ -4978,12 +5012,14 @@ coin_glglue_is_texture_size_legal(const cc_glglue * glw,
                                   GLenum type,
                                   SbBool mipmap)
  {
+  if (xsize <= 0 || ysize <= 0 || zsize < 0) return FALSE;
+
+  const glglue_texture_size_limits & limits = glglue_get_texture_size_limits();
+  const int maximum = zsize == 0 ? limits.texture2 : limits.texture3;
+  if (maximum > 0 && (xsize > maximum || ysize > maximum || zsize > maximum))
+    return FALSE;
+
   if (zsize == 0) { /* 2D textures */
-    if (COIN_MAXIMUM_TEXTURE2_SIZE > 0) {
-      if (xsize > COIN_MAXIMUM_TEXTURE2_SIZE) return FALSE;
-      if (ysize > COIN_MAXIMUM_TEXTURE2_SIZE) return FALSE;
-      return TRUE;
-    }
     if (cc_glglue_has_2d_proxy_textures(glw)) {
       return proxy_mipmap_2d(xsize, ysize, internalformat, format, type, mipmap);
     }
@@ -4995,12 +5031,6 @@ coin_glglue_is_texture_size_legal(const cc_glglue * glw,
   }
   else { /*  3D textures */
     if (cc_glglue_has_3d_textures(glw)) {
-      if (COIN_MAXIMUM_TEXTURE3_SIZE > 0) {
-        if (xsize > COIN_MAXIMUM_TEXTURE3_SIZE) return FALSE;
-        if (ysize > COIN_MAXIMUM_TEXTURE3_SIZE) return FALSE;
-        if (zsize > COIN_MAXIMUM_TEXTURE3_SIZE) return FALSE;
-        return TRUE;
-      }
       return proxy_mipmap_3d(glw, xsize, ysize, zsize, internalformat, format, type, mipmap);
     }
     else {
