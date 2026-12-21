@@ -553,7 +553,7 @@ SoInput::pushFile(const char * filename)
   // File::readNamedFile, which calls pushFile. No other files than
   // the pushed file should end up on the stack.
   if (this->filestack.getLength() == 1 &&
-      this->filestack[0]->ivFilePointer() == coin_get_stdin() &&
+      this->filestack[0]->isStdin() &&
       !PRIVATE(this)->usingstdin) {
 
     this->closeFile();
@@ -593,7 +593,7 @@ SoInput::closeFile(void)
 {
   // Remove all entries, including the default <stdin>.
   while (this->filestack.getLength() > 0) {
-    if (!this->fromBuffer() && (this->getCurFile() != coin_get_stdin())) {
+    if (!this->fromBuffer() && !this->getTopOfStack()->isStdin()) {
       SbString s = SoInput::getPathname(this->getTopOfStack()->ivFilename());
       if (s.getLength()) SoInput::removeDirectory(s.getString());
     }
@@ -1507,8 +1507,8 @@ SoInput::readBinaryArray(double * d, int length)
 }
 
 /*!
-  Returns \c TRUE if we are at the end of the current stream, otherwise
-  \c FALSE.
+  Returns \c TRUE if the current stream has stopped. Use hasReadError()
+  to distinguish a read failure from ordinary end of file.
  */
 SbBool
 SoInput::eof(void) const
@@ -1516,6 +1516,19 @@ SoInput::eof(void) const
   SoInput_FileInfo * fi = this->getTopOfStack();
   if (!fi) return TRUE;
   return fi->isEndOfFile();
+}
+
+/*!
+  Returns TRUE if the current stream stopped because of a read failure.
+  After read() returns FALSE, use this to distinguish a failed stream from
+  ordinary end of file. The flag is reset when the current stream is replaced.
+*/
+SbBool
+SoInput::hasReadError(void) const
+{
+  if (this->filestack.getLength() == 0) return FALSE;
+  SoInput_FileInfo * fi = this->getTopOfStack();
+  return fi ? fi->hasReadError() : FALSE;
 }
 
 /*!
@@ -2120,7 +2133,7 @@ SoInput::checkHeader(SbBool bValidateBufferHeader)
   // telling if the user want to use <stdin> to read from or not when
   // a new file is pushed on the stack.
   if (this->filestack.getLength() == 1 &&
-      fi->ivFilePointer() == coin_get_stdin() &&
+      fi->isStdin() &&
       !PRIVATE(this)->usingstdin) {
 
     PRIVATE(this)->usingstdin = TRUE;
