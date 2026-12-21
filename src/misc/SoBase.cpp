@@ -78,6 +78,7 @@
 #include <Inventor/errors/SoDebugError.h>
 #include <Inventor/errors/SoReadError.h>
 #include <Inventor/fields/SoField.h>
+#include <Inventor/lists/SbPList.h>
 #include <Inventor/lists/SoBaseList.h>
 #include <Inventor/lists/SoFieldList.h>
 #include <Inventor/misc/SoProto.h>
@@ -93,6 +94,7 @@
 #include "tidbitsp.h"
 #include "io/SoInputP.h"
 #include "io/SoWriterefCounter.h"
+#include "misc/SoDBP.h"
 #include "coindefs.h"
 
 #ifdef HAVE_CONFIG_H
@@ -240,13 +242,17 @@ SoBase::~SoBase()
   // used to check that we are still alive.
   this->objdata.alive = (~ALIVE_PATTERN) & 0xf;
 
+  CC_MUTEX_LOCK(SoBase::PImpl::auditor_mutex);
   if (SoBase::PImpl::auditordict) {
-    //SoAuditorList * l;
-    if (SoBase::PImpl::auditordict->find(this)!=SoBase::PImpl::auditordict->const_end()) {
+    SbHash<const SoBase *, SoAuditorList *>::const_iterator iter =
+      SoBase::PImpl::auditordict->find(this);
+    if (iter != SoBase::PImpl::auditordict->const_end()) {
+      SoAuditorList * l = iter->obj;
       SoBase::PImpl::auditordict->erase(this);
-      //delete l;
+      delete l;
     }
   }
+  CC_MUTEX_UNLOCK(SoBase::PImpl::auditor_mutex);
   cc_rbptree_clean(&this->auditortree);
 
 #if COIN_DEBUG
@@ -797,7 +803,15 @@ SoBase::startNotify(void)
   l.setLastType(SoNotRec::CONTAINER);
 
   SoDB::startNotify();
-  this->notify(&l);
+  try {
+    this->notify(&l);
+  }
+  catch (...) {
+    // Unwind this session without starting more sensor callbacks.
+    SoDBP::abortNotify();
+    throw;
+  }
+  // endNotify() consumes the session even if an immediate sensor throws.
   SoDB::endNotify();
 }
 
@@ -814,12 +828,12 @@ SoBase::notify(SoNotList * l)
 #endif // debug
 
   SoBase::PImpl::NotifyData notdata;
-  notdata.cnt = cc_rbptree_size(&this->auditortree);
+  SbPList notified;
   notdata.list = l;
   notdata.thisp = this;
+  notdata.notified = &notified;
 
   cc_rbptree_traverse(&this->auditortree, (cc_rbptree_traversecb *)SoBase::PImpl::rbptree_notify_cb, &notdata);
-  assert(notdata.cnt == 0);
 }
 
 /*!
@@ -844,9 +858,10 @@ SoBase::addAuditor(void * const auditor, const SoNotRec::Type type)
   \sa addAuditor()
 */
 void
-SoBase::removeAuditor(void * const auditor, const SoNotRec::Type COIN_UNUSED_ARG(type))
+SoBase::removeAuditor(void * const auditor, const SoNotRec::Type type)
 {
-  cc_rbptree_remove(&this->auditortree, auditor);
+  const uintptr_t val = (uintptr_t)type;
+  cc_rbptree_remove_with_data(&this->auditortree, auditor, (void *)val);
 }
 
 
@@ -862,6 +877,10 @@ sobase_audlist_add(void * pointer, void * type, void * closure)
 
 /*!
   Returns list of objects auditing this object.
+
+  The returned list is owned by Coin and is refreshed by subsequent calls
+  for this object. Do not use it after this object is destroyed or after
+  SoDB::finish().
 
   \sa addAuditor(), removeAuditor()
 */
@@ -882,12 +901,13 @@ SoBase::getAuditors(void) const
   if (iter!=SoBase::PImpl::auditordict->const_end()) {
     l = iter->obj;
     // empty list before copying in new values
-    for (int i = 0; i < l->getLength(); i++) {
-      l->remove(i);
+    for (int i = l->getLength(); i > 0; --i) {
+      l->remove(i - 1);
     }
   }
   else {
-    (*SoBase::PImpl::auditordict)[this] = new SoAuditorList;
+    l = new SoAuditorList;
+    (*SoBase::PImpl::auditordict)[this] = l;
   }
   cc_rbptree_traverse(&this->auditortree, (cc_rbptree_traversecb*)sobase_audlist_add, l);
 
