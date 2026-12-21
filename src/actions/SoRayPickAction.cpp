@@ -129,6 +129,7 @@
 
 #include <Inventor/actions/SoRayPickAction.h>
 
+#include <algorithm>
 #include <cfloat>
 
 #include <Inventor/SbLine.h>
@@ -697,18 +698,36 @@ SoRayPickAction::intersect(const SbVec3f & v0_in, const SbVec3f & v1_in,
     return this->intersect(v0_in);
   }
 
-  SbDPLine line(v0, v1);
-  SbVec3d op0, op1; // object space
-  SbVec3d p0, p1; // world space
-
-  if (!PRIVATE(this)->osline.getClosestPoints(line, op0, op1)) return FALSE;
-
-  // clamp op1 between v0 and v1
-  if ((op1-v0).dot(line.getDirection()) < 0.0) op1 = v0;
-  else if ((v1-op1).dot(line.getDirection()) < 0.0) op1 = v1;
-
-  PRIVATE(this)->obj2world.multVecMatrix(op0, p0);
-  PRIVATE(this)->obj2world.multVecMatrix(op1, p1);
+  const SbDPMatrix & model = PRIVATE(this)->obj2world;
+  SbVec3d p0, p1, op1;
+  if (model[0][3] == 0.0 && model[1][3] == 0.0 &&
+      model[2][3] == 0.0 && model[3][3] == 1.0) {
+    // Pick radius is measured in world space. Affine transforms preserve the
+    // segment parameter, but nonuniform scale does not preserve closest points.
+    SbVec3d start, delta;
+    model.multVecMatrix(v0, start);
+    model.multDirMatrix(v1 - v0, delta);
+    const double length2 = delta.sqrLength();
+    if (length2 == 0.0) return FALSE;
+    SbDPLine segmentline;
+    segmentline.setPosDir(start, delta);
+    const SbDPLine & ray = PRIVATE(this)->wsline;
+    if (!ray.getClosestPoints(segmentline, p0, p1)) return FALSE;
+    const double t = std::max(0.0, std::min(1.0, (p1-start).dot(delta) / length2));
+    op1 = v0 + (v1-v0) * t;
+    p1 = start + delta * t;
+    p0 = ray.getClosestPoint(p1);
+  }
+  else {
+    // Retain the existing object-space calculation for projective models.
+    SbDPLine line(v0, v1);
+    SbVec3d op0;
+    if (!PRIVATE(this)->osline.getClosestPoints(line, op0, op1)) return FALSE;
+    if ((op1-v0).dot(line.getDirection()) < 0.0) op1 = v0;
+    else if ((v1-op1).dot(line.getDirection()) < 0.0) op1 = v1;
+    model.multVecMatrix(op0, p0);
+    model.multVecMatrix(op1, p1);
+  }
 
   // distance between points
   double distance = (p1-p0).length();
