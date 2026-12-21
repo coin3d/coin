@@ -132,6 +132,12 @@ public:
   unsigned int lineNr(void) {
     return this->linenr;
   }
+  // TRUE if this is the default stdin entry. Don't compare
+  // ivFilePointer() with coin_get_stdin() for this: both can be NULL
+  // (memory buffers and compressed files vs unavailable stdin).
+  SbBool isStdin(void) const {
+    return this->readsstdin;
+  }
   FILE * ivFilePointer(void) {
     // if reader == NULL, it means that we're reading from stdin
     if (this->reader == NULL) return coin_get_stdin();
@@ -144,6 +150,9 @@ public:
   }
   SbBool isEndOfFile(void) const {
     return this->eof;
+  }
+  SbBool hasReadError(void) const {
+    return this->readerror;
   }
   void applyPostCallback(SoInput * soinput) {
     if (this->postfunc) this->postfunc(this->userdata, soinput);
@@ -238,7 +247,7 @@ private:
   SbList<char> backbuffer; // Used as a stack (SbList provides push() and pop()).
   int lastputback; // The last character put back into the stream.
   int lastchar; // Last read character.
-  SbBool headerisread, eof;
+  SbBool headerisread, eof, readerror;
   SbBool vrml1file;
   SbBool vrml2file;
 
@@ -247,6 +256,7 @@ private:
   SbList <SoProto*> protostack;
 
   SbString stdinname; // needed for ivFilename()
+  SbBool readsstdin;
   char * deletebuffer;
   SbHash<const char *, SoBase *> references;
 
@@ -265,6 +275,7 @@ private:
   int threadreadidx;
   int threadbufidx;
   SbBool threadeof;
+  SbBool threadreaderror;
 #endif // HAVE_THREADS && SOINPUT_ASYNC_IO
 };
 
