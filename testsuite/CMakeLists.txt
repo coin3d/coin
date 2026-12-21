@@ -919,6 +919,8 @@ target_include_directories(CoinLineDetailTest PRIVATE
 add_test(NAME LineDetails_native COMMAND CoinLineDetailTest native)
 add_test(NAME LineDetails_assembler COMMAND CoinLineDetailTest assembler)
 
+include(texture3/Tests.cmake)
+
 # Keep count/callback/picking and each binding in separate processes. A short
 # polyline must not abort and hide failures in a different public action.
 function(add_line_contract shape layout binding source operation indices)
