@@ -75,6 +75,7 @@
 
 #include <Inventor/nodes/SoNode.h>
 
+#include "actions/SoActionP.h"
 #include "actions/SoSubActionP.h"
 
 // *************************************************************************
@@ -462,9 +463,11 @@ SoSearchAction::addPath(SoPath * const pathptr)
 void
 SoSearchAction::beginTraversal(SoNode * nodeptr)
 {
-  this->paths.truncate(0);
-  if (this->path) this->path->unref();
-  this->path = NULL;
+  if (SoActionP::isFirstTraversal(*this)) {
+    this->paths.truncate(0);
+    if (this->path) this->path->unref();
+    this->path = NULL;
+  }
 
   // For compatibility with older application code which is using the
   // now obsoleted 'duringSearchAll' flag.
