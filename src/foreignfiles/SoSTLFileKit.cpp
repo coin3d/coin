@@ -536,7 +536,10 @@ SoSTLFileKit::reset(void)
   this->setAnyPart("materialbinding", new SoMaterialBinding);
   this->setAnyPart("material", new SoMaterial);
   this->setAnyPart("coordinates", new SoCoordinate3);
-  this->setAnyPart("facets", new SoIndexedFaceSet);
+  SoIndexedFaceSet * facets = new SoIndexedFaceSet;
+  facets->coordIndex.setNum(0);
+  facets->normalIndex.setNum(0);
+  this->setAnyPart("facets", facets);
 
   SoNormalBinding * normalbinding =
     SO_GET_ANY_PART(this, "normalbinding", SoNormalBinding);

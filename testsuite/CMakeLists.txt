@@ -1113,3 +1113,7 @@ if(WIN32)
     ENVIRONMENT
       "COIN_VBO=1;COIN_VERTEX_ARRAYS=1;COIN_VBO_MIN_LIMIT=20;COIN_VBO_MAX_LIMIT=100000000;COIN_GL_DISABLE_VBO=0")
 endif()
+
+add_executable(CoinSTLAsciiReaderTest SoSTLAsciiReaderTest.cpp)
+target_link_libraries(CoinSTLAsciiReaderTest Coin)
+add_test(NAME SoSTLAsciiReaderEmptyAndSequential COMMAND CoinSTLAsciiReaderTest)

@@ -154,7 +154,7 @@ LINE    [^\n]*
 	  free(reader->info);
 	  reader->info = NULL;
 	  while ( *ptr == ' ' || *ptr == '\t' ) ptr++;
-	  while ( *ptr != ' ' && *ptr != '\t' ) ptr++;
+	  while ( *ptr && (*ptr != ' ' && *ptr != '\t') ) ptr++;
 	  while ( *ptr && (*ptr == ' ' || *ptr == '\t') ) ptr++;
 	  if ( strlen(ptr) > 0 ) {
 	    reader->info = (char *) malloc(strlen(ptr)+1);
@@ -897,6 +897,7 @@ stl_reader_create(const char * filename)
     reader->linenum = 1;
     reader->file = freopen(reader->filename, "r", reader->file);
     assert(reader->file);
+    stl_yyrestart(reader->file);
     id = stl_reader_peek(reader);
     if ( id == STL_ERROR ) {
       break; /* not an ascii stl file */
