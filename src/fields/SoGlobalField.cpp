@@ -91,6 +91,10 @@ SoGlobalField::SoGlobalField(const SbName & name, SoField * field)
     this->classfielddata = new SoFieldData;
 
     field->setContainer(this);
+    // Global fields have no class-level default value; mark the field
+    // non-default after setContainer() (which resets isDefault to TRUE),
+    // matching Open Inventor.
+    field->setDefault(FALSE);
 
     this->classfielddata->addField(this, name, field);
   }
