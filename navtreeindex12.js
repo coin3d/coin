@@ -135,7 +135,7 @@ var NAVTREEINDEX12 =
 "classSoButtonEvent.html#ac38b34ea72bf9fff5b48cd805093e801":[3,9,0,1],
 "classSoButtonEvent.html#ac4f44f6cde4311ff95e5ff515415e623":[3,9,0,2],
 "classSoButtonEvent.html#ad13cb474a27796399000cd269ee38a4a":[3,9,0,3],
-"classSoByteStream.html":[5,0,197],
+"classSoByteStream.html":[5,0,198],
 "classSoCache.html":[3,3,1],
 "classSoCache.html#a1d52d8862edbda098a42a2196215b0a2":[3,3,1,9],
 "classSoCache.html#a545dadd5bed78d7c9ab756bb1c430b3f":[3,3,1,0],

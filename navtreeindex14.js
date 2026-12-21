@@ -235,7 +235,7 @@ var NAVTREEINDEX14 =
 "classSoDataSensor.html#aec75dc5344473be5e855b7a065e06c17":[3,17,1,7],
 "classSoDataSensor.html#af0425ce110b8a140e8a88860a32e6130":[3,17,1,4],
 "classSoDataSensor.html#af19eeacd02a6b3e210a07f1bef483428":[3,17,1,14],
-"classSoDebug.html":[5,0,243],
+"classSoDebug.html":[5,0,244],
 "classSoDebugError.html":[3,8,0],
 "classSoDebugError.html#a75af94a4fc4f0feb5b2ead59b04e9bbd":[3,8,0,0],
 "classSoDebugError.html#a75af94a4fc4f0feb5b2ead59b04e9bbda78c6f807e3fe112ae65acfecc8eca6ae":[3,8,0,0,0],

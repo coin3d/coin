@@ -4,6 +4,7 @@ var hierarchy =
     [ "cc_error", "structcc__error.html", null ],
     [ "cc_rbptree", "structcc__rbptree.html", null ],
     [ "cc_string", "structcc__string.html", null ],
+    [ "cc_xml_limits", "structcc__xml__limits.html", null ],
     [ "SoLazyElement::CoinState", "structSoLazyElement_1_1CoinState.html", null ],
     [ "SoScXMLNavigationTarget::Data", "classSoScXMLNavigationTarget_1_1Data.html", null ],
     [ "SoGLLazyElement::GLState", "structSoGLLazyElement_1_1GLState.html", null ],

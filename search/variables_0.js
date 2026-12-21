@@ -15,8 +15,9 @@ var searchData=
   ['arecoords3d_12',['areCoords3D',['../classSoCoordinateElement.html#af73a059248c929c774ed2ce6e9cea520',1,'SoCoordinateElement']]],
   ['aspectratio_13',['aspectRatio',['../classSoCamera.html#a377ac1c352e965864712bcc5ad0459df',1,'SoCamera']]],
   ['attenuation_14',['attenuation',['../classSoVRMLPointLight.html#a8cc48a427c0b304a3adc3452decd70d2',1,'SoVRMLPointLight::attenuation'],['../classSoVRMLSpotLight.html#a754ef2d3392bbcfddff4cab7fd909559',1,'SoVRMLSpotLight::attenuation'],['../classSoEnvironmentElement.html#a14d3885cbafaf37bc51501517c91bee9',1,'SoEnvironmentElement::attenuation'],['../classSoEnvironment.html#ac4bb3a61fc8c62aed59b4a67c4c7a324',1,'SoEnvironment::attenuation']]],
-  ['autooffset_15',['autoOffset',['../classSoVRMLDragSensor.html#a0ed66a1fc9b97c577b2d4be38cd1ac87',1,'SoVRMLDragSensor']]],
-  ['avatarsize_16',['avatarSize',['../classSoVRMLNavigationInfo.html#aade12b9eb610fc44e14bff252e8acad8',1,'SoVRMLNavigationInfo']]],
-  ['axis_17',['axis',['../classSoComposeRotation.html#a2ac1f3e7e63b34013c4d6d058a38f89e',1,'SoComposeRotation::axis'],['../classSoDecomposeRotation.html#aba5d52e7655c0e8bd6ec75f22f03b073',1,'SoDecomposeRotation::axis'],['../classSoRotationXYZ.html#a48ba83de70eb76dd5c759a9a46df405d',1,'SoRotationXYZ::axis']]],
-  ['axisofrotation_18',['axisOfRotation',['../classSoVRMLBillboard.html#a6eae673b28c15e326a3d69d073ab2824',1,'SoVRMLBillboard']]]
+  ['attributes_15',['attributes',['../structcc__xml__limits.html#a5668dad9d2e848d50b13e36b11e98749',1,'cc_xml_limits']]],
+  ['autooffset_16',['autoOffset',['../classSoVRMLDragSensor.html#a0ed66a1fc9b97c577b2d4be38cd1ac87',1,'SoVRMLDragSensor']]],
+  ['avatarsize_17',['avatarSize',['../classSoVRMLNavigationInfo.html#aade12b9eb610fc44e14bff252e8acad8',1,'SoVRMLNavigationInfo']]],
+  ['axis_18',['axis',['../classSoComposeRotation.html#a2ac1f3e7e63b34013c4d6d058a38f89e',1,'SoComposeRotation::axis'],['../classSoDecomposeRotation.html#aba5d52e7655c0e8bd6ec75f22f03b073',1,'SoDecomposeRotation::axis'],['../classSoRotationXYZ.html#a48ba83de70eb76dd5c759a9a46df405d',1,'SoRotationXYZ::axis']]],
+  ['axisofrotation_19',['axisOfRotation',['../classSoVRMLBillboard.html#a6eae673b28c15e326a3d69d073ab2824',1,'SoVRMLBillboard']]]
 ];

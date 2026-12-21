@@ -209,7 +209,7 @@ var NAVTREEINDEX13 =
 "classSoColorIndex.html#ad758926dcb15e4de0cb40513363e1659":[3,15,14,1],
 "classSoColorIndex.html#ad849bbf901737e7d309000ba85312c4a":[3,15,14,0],
 "classSoColorIndex.html#ae82a0f33260c1803c4655b82ca3bc4aa":[3,15,14,5],
-"classSoColorPacker.html":[5,0,215],
+"classSoColorPacker.html":[5,0,216],
 "classSoComplexity.html":[3,15,15],
 "classSoComplexity.html#a0679d84b90988ecd1f0c8874d1368b6e":[3,15,15,13],
 "classSoComplexity.html#a24c90942059a50889bd6018035e6817b":[3,15,15,3],

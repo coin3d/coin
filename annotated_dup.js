@@ -4,6 +4,7 @@ var annotated_dup =
     [ "cc_error", "structcc__error.html", null ],
     [ "cc_rbptree", "structcc__rbptree.html", null ],
     [ "cc_string", "structcc__string.html", null ],
+    [ "cc_xml_limits", "structcc__xml__limits.html", "structcc__xml__limits" ],
     [ "SbBarrier", "classSbBarrier.html", null ],
     [ "SbBox2d", "classSbBox2d.html", "classSbBox2d" ],
     [ "SbBox2f", "classSbBox2f.html", "classSbBox2f" ],

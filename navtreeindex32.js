@@ -249,5 +249,5 @@ var NAVTREEINDEX32 =
 "classSoSField.html":[3,10,58],
 "classSoSField.html#a8bcb2c917d24ab3e90078b4e4857ca78":[3,10,58,1],
 "classSoSField.html#aec64dd05099f8ed4ad7b1c89277e9689":[3,10,58,0],
-"classSoSTLFileKit.html":[5,0,678]
+"classSoSTLFileKit.html":[5,0,679]
 };

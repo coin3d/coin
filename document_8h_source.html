@@ -188,67 +188,105 @@ $(function(){initNavTree('document_8h_source.html',''); initResizable(); });
 <div class="line"><a id="l00051" name="l00051"></a><span class="lineno"><a class="line" href="group__coin__XML.html#ga80383244e73c1e8bebe041d60a04fc26">   51</a></span>COIN_DLL_API <span class="keywordtype">void</span> cc_xml_doc_set_filter_cb_x(cc_xml_doc * doc, cc_xml_filter_cb * cb, <span class="keywordtype">void</span> * userdata);</div>
 <div class="line"><a id="l00052" name="l00052"></a><span class="lineno"><a class="line" href="group__coin__XML.html#ga9832dc0e3d3a8ca5893d08f4878277bd">   52</a></span>COIN_DLL_API <span class="keywordtype">void</span> cc_xml_doc_get_filter_cb(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_filter_cb ** cb, <span class="keywordtype">void</span> ** userdata);</div>
 <div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span> </div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment">/* document io */</span></div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>COIN_DLL_API SbBool cc_xml_doc_read_file_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * path);</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>COIN_DLL_API SbBool cc_xml_doc_read_buffer_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * buffer, <span class="keywordtype">size_t</span> buflen);</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> </div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>COIN_DLL_API SbBool cc_xml_doc_parse_buffer_partial_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * buffer, <span class="keywordtype">size_t</span> buflen);</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>COIN_DLL_API SbBool cc_xml_doc_parse_buffer_partial_done_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * buffer, <span class="keywordtype">size_t</span> buflen);</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span> </div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>COIN_DLL_API SbBool cc_xml_doc_write_to_buffer(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keywordtype">char</span> ** buffer, <span class="keywordtype">size_t</span> * bytes);</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>COIN_DLL_API SbBool cc_xml_doc_write_to_file(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * path);</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span> </div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>COIN_DLL_API cc_xml_path * cc_xml_doc_diff(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keyword">const</span> cc_xml_doc * other);</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span> </div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="comment">/* document attributes */</span></div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>COIN_DLL_API <span class="keywordtype">void</span> cc_xml_doc_set_filename_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * path);</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>COIN_DLL_API <span class="keyword">const</span> <span class="keywordtype">char</span> * cc_xml_doc_get_filename(<span class="keyword">const</span> cc_xml_doc * doc);</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span> </div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="comment">/* misc... */</span></div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span> </div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="comment">/* Root ownership:</span></div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="comment">   - set_root_x() transfers ownership of root to doc.</span></div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span><span class="comment">   - get_root() returns a borrowed pointer.</span></div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span><span class="comment">   - release_root_x() transfers ownership from doc to the caller.</span></div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="comment">   Replacing a non-NULL root with set_root_x() deletes the previous tree.</span></div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="comment">   Call release_root_x() first if the previous tree must be retained. */</span></div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>COIN_DLL_API cc_xml_elt *   cc_xml_doc_get_root(<span class="keyword">const</span> cc_xml_doc * doc);</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>COIN_DLL_API cc_xml_elt *   cc_xml_doc_release_root_x(cc_xml_doc * doc);</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>COIN_DLL_API <span class="keywordtype">void</span>           cc_xml_doc_set_current_x(cc_xml_doc * doc, cc_xml_elt * elt);</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>COIN_DLL_API cc_xml_elt *   cc_xml_doc_get_current(<span class="keyword">const</span> cc_xml_doc * doc);</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>COIN_DLL_API <span class="keywordtype">void</span>           cc_xml_doc_strip_whitespace_x(cc_xml_doc * doc);</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span> </div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>COIN_DLL_API <span class="keywordtype">void</span>           cc_xml_doc_set_root_x(cc_xml_doc * doc, cc_xml_elt * root);</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span> </div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>COIN_DLL_API <span class="keyword">const</span> cc_xml_elt * cc_xml_doc_find_element(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_path * path);</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>COIN_DLL_API <span class="keyword">const</span> cc_xml_elt * cc_xml_doc_find_next_element(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_elt * elt, cc_xml_path * path);</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>COIN_DLL_API cc_xml_elt *       cc_xml_doc_create_element_x(cc_xml_doc * doc, cc_xml_path * path);</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span> </div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="preprocessor">#ifdef __cplusplus</span></div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>} <span class="comment">/* extern &quot;C&quot; */</span></div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span> </div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span><span class="keyword">inline</span> <span class="keywordtype">void</span></div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>cc_xml_doc_get_filter_cb(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_filter_cb *&amp; cb, <span class="keywordtype">void</span> *&amp; userdata)</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>{</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>  cc_xml_doc_get_filter_cb(doc, &amp;cb, &amp;userdata);</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>}</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span> </div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="keyword">inline</span> SbBool</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>cc_xml_doc_write_to_buffer(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keywordtype">char</span> *&amp; buffer, <span class="keywordtype">size_t</span> &amp; bytes)</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>{</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>  <span class="keywordflow">return</span> cc_xml_doc_write_to_buffer(doc, &amp;buffer, &amp;bytes);</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>}</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="preprocessor">#endif </span><span class="comment">/* __cplusplus */</span><span class="preprocessor"></span></div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span> </div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="preprocessor">#endif </span><span class="comment">/* !COIN_XML_DOCUMENT_H */</span><span class="preprocessor"></span></div>
+<div class="foldopen" id="foldopen00072" data-start="{" data-end="};">
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="structcc__xml__limits.html">   72</a></span><span class="keyword">typedef</span> <span class="keyword">struct </span><a class="code hl_struct" href="structcc__xml__limits.html">cc_xml_limits</a> {</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno"><a class="line" href="structcc__xml__limits.html#a65fd8d72b4759d571c388de6c1174f3a">   75</a></span>  <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structcc__xml__limits.html#a65fd8d72b4759d571c388de6c1174f3a">input_bytes</a>;</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span> </div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno"><a class="line" href="structcc__xml__limits.html#a5a33d075aaa4f1bb286f98b455c44840">   79</a></span>  <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structcc__xml__limits.html#a5a33d075aaa4f1bb286f98b455c44840">expanded_bytes</a>;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno"><a class="line" href="structcc__xml__limits.html#acc4fdbfdb1ae7a360c113fa47fefcaff">   83</a></span>  <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structcc__xml__limits.html#acc4fdbfdb1ae7a360c113fa47fefcaff">elements</a>;</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span> </div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno"><a class="line" href="structcc__xml__limits.html#a5668dad9d2e848d50b13e36b11e98749">   87</a></span>  <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structcc__xml__limits.html#a5668dad9d2e848d50b13e36b11e98749">attributes</a>;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span> </div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno"><a class="line" href="structcc__xml__limits.html#a0ff76318c63626e0c7d356cc1eeec041">   90</a></span>  <span class="keywordtype">size_t</span> <a class="code hl_variable" href="structcc__xml__limits.html#a0ff76318c63626e0c7d356cc1eeec041">depth</a>;</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno"><a class="line" href="group__coin__XML.html#ga6ae1d26e4e5d8fc7544e5e79f6e8b1a0">   91</a></span>} <a class="code hl_typedef" href="group__coin__XML.html#ga6ae1d26e4e5d8fc7544e5e79f6e8b1a0">cc_xml_limits</a>;</div>
+</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span> </div>
+<div class="foldopen" id="foldopen00098" data-start="{" data-end="};">
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno"><a class="line" href="group__coin__XML.html#ga091d5e334d072b935da8e7f9116b0448">   98</a></span><span class="keyword">typedef</span> <span class="keyword">enum</span> <a class="code hl_enumeration" href="group__coin__XML.html#ga091d5e334d072b935da8e7f9116b0448">cc_xml_limit_hit</a> {</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>  CC_XML_LIMIT_NONE,</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>  CC_XML_LIMIT_INPUT_BYTES,</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>  CC_XML_LIMIT_EXPANDED_BYTES,</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>  CC_XML_LIMIT_ELEMENTS,</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>  CC_XML_LIMIT_ATTRIBUTES,</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>  CC_XML_LIMIT_DEPTH</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno"><a class="line" href="group__coin__XML.html#ga0e622f1328175eb65b8efcf77b668da9">  112</a></span>} <a class="code hl_typedef" href="group__coin__XML.html#ga0e622f1328175eb65b8efcf77b668da9">cc_xml_limit_hit</a>;</div>
+</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span> </div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno"><a class="line" href="group__coin__XML.html#gafe410138d8a450cbda109894fdfcb69f">  114</a></span>COIN_DLL_API SbBool cc_xml_doc_set_limits_x(cc_xml_doc * doc, <span class="keyword">const</span> <a class="code hl_struct" href="structcc__xml__limits.html">cc_xml_limits</a> * limits);</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno"><a class="line" href="group__coin__XML.html#ga997add0615b6c62c52c3d82c04b1992a">  115</a></span>COIN_DLL_API <span class="keywordtype">void</span> cc_xml_doc_get_limits(<span class="keyword">const</span> cc_xml_doc * doc, <a class="code hl_struct" href="structcc__xml__limits.html">cc_xml_limits</a> * limits);</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno"><a class="line" href="group__coin__XML.html#gadb2f524555beab721fe8aba8f28128f5">  116</a></span>COIN_DLL_API <a class="code hl_enumeration" href="group__coin__XML.html#ga091d5e334d072b935da8e7f9116b0448">cc_xml_limit_hit</a> cc_xml_doc_get_limit_hit(<span class="keyword">const</span> cc_xml_doc * doc);</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span> </div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span><span class="comment">/* document io */</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>COIN_DLL_API SbBool cc_xml_doc_read_file_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * path);</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>COIN_DLL_API SbBool cc_xml_doc_read_buffer_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * buffer, <span class="keywordtype">size_t</span> buflen);</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span> </div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>COIN_DLL_API SbBool cc_xml_doc_parse_buffer_partial_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * buffer, <span class="keywordtype">size_t</span> buflen);</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>COIN_DLL_API SbBool cc_xml_doc_parse_buffer_partial_done_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * buffer, <span class="keywordtype">size_t</span> buflen);</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span> </div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>COIN_DLL_API SbBool cc_xml_doc_write_to_buffer(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keywordtype">char</span> ** buffer, <span class="keywordtype">size_t</span> * bytes);</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>COIN_DLL_API SbBool cc_xml_doc_write_to_file(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * path);</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span> </div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>COIN_DLL_API cc_xml_path * cc_xml_doc_diff(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keyword">const</span> cc_xml_doc * other);</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span> </div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span><span class="comment">/* document attributes */</span></div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>COIN_DLL_API <span class="keywordtype">void</span> cc_xml_doc_set_filename_x(cc_xml_doc * doc, <span class="keyword">const</span> <span class="keywordtype">char</span> * path);</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>COIN_DLL_API <span class="keyword">const</span> <span class="keywordtype">char</span> * cc_xml_doc_get_filename(<span class="keyword">const</span> cc_xml_doc * doc);</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span> </div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span><span class="comment">/* misc... */</span></div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span> </div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span><span class="comment">/* Root ownership:</span></div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="comment">   - set_root_x() transfers ownership of root to doc.</span></div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span><span class="comment">   - get_root() returns a borrowed pointer.</span></div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span><span class="comment">   - release_root_x() transfers ownership from doc to the caller.</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span><span class="comment">   Replacing a non-NULL root with set_root_x() deletes the previous tree.</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span><span class="comment">   Call release_root_x() first if the previous tree must be retained. */</span></div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>COIN_DLL_API cc_xml_elt *   cc_xml_doc_get_root(<span class="keyword">const</span> cc_xml_doc * doc);</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>COIN_DLL_API cc_xml_elt *   cc_xml_doc_release_root_x(cc_xml_doc * doc);</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>COIN_DLL_API <span class="keywordtype">void</span>           cc_xml_doc_set_current_x(cc_xml_doc * doc, cc_xml_elt * elt);</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>COIN_DLL_API cc_xml_elt *   cc_xml_doc_get_current(<span class="keyword">const</span> cc_xml_doc * doc);</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>COIN_DLL_API <span class="keywordtype">void</span>           cc_xml_doc_strip_whitespace_x(cc_xml_doc * doc);</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span> </div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>COIN_DLL_API <span class="keywordtype">void</span>           cc_xml_doc_set_root_x(cc_xml_doc * doc, cc_xml_elt * root);</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span> </div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>COIN_DLL_API <span class="keyword">const</span> cc_xml_elt * cc_xml_doc_find_element(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_path * path);</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>COIN_DLL_API <span class="keyword">const</span> cc_xml_elt * cc_xml_doc_find_next_element(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_elt * elt, cc_xml_path * path);</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>COIN_DLL_API cc_xml_elt *       cc_xml_doc_create_element_x(cc_xml_doc * doc, cc_xml_path * path);</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span> </div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span> </div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span><span class="preprocessor">#ifdef __cplusplus</span></div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>} <span class="comment">/* extern &quot;C&quot; */</span></div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span> </div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span><span class="keyword">inline</span> <span class="keywordtype">void</span></div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>cc_xml_doc_get_filter_cb(<span class="keyword">const</span> cc_xml_doc * doc, cc_xml_filter_cb *&amp; cb, <span class="keywordtype">void</span> *&amp; userdata)</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>{</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>  cc_xml_doc_get_filter_cb(doc, &amp;cb, &amp;userdata);</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>}</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span> </div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span><span class="keyword">inline</span> SbBool</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>cc_xml_doc_write_to_buffer(<span class="keyword">const</span> cc_xml_doc * doc, <span class="keywordtype">char</span> *&amp; buffer, <span class="keywordtype">size_t</span> &amp; bytes)</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>{</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>  <span class="keywordflow">return</span> cc_xml_doc_write_to_buffer(doc, &amp;buffer, &amp;bytes);</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>}</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span><span class="preprocessor">#endif </span><span class="comment">/* __cplusplus */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span> </div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span><span class="preprocessor">#endif </span><span class="comment">/* !COIN_XML_DOCUMENT_H */</span><span class="preprocessor"></span></div>
+<div class="ttc" id="agroup__coin__XML_html_ga091d5e334d072b935da8e7f9116b0448"><div class="ttname"><a href="group__coin__XML.html#ga091d5e334d072b935da8e7f9116b0448">cc_xml_doc::cc_xml_limit_hit</a></div><div class="ttdeci">cc_xml_limit_hit</div><div class="ttdoc">Identifies the first XML parsing limit reached in a session.</div><div class="ttdef"><b>Definition</b> document.h:98</div></div>
+<div class="ttc" id="agroup__coin__XML_html_ga0e622f1328175eb65b8efcf77b668da9"><div class="ttname"><a href="group__coin__XML.html#ga0e622f1328175eb65b8efcf77b668da9">cc_xml_limit_hit</a></div><div class="ttdeci">enum cc_xml_limit_hit cc_xml_limit_hit</div><div class="ttdoc">Identifies the first XML parsing limit reached in a session.</div></div>
+<div class="ttc" id="agroup__coin__XML_html_ga6ae1d26e4e5d8fc7544e5e79f6e8b1a0"><div class="ttname"><a href="group__coin__XML.html#ga6ae1d26e4e5d8fc7544e5e79f6e8b1a0">cc_xml_limits</a></div><div class="ttdeci">struct cc_xml_limits cc_xml_limits</div><div class="ttdoc">Optional per-document XML parsing limits.</div></div>
+<div class="ttc" id="astructcc__xml__limits_html"><div class="ttname"><a href="structcc__xml__limits.html">cc_xml_limits</a></div><div class="ttdoc">Optional per-document XML parsing limits.</div><div class="ttdef"><b>Definition</b> document.h:72</div></div>
+<div class="ttc" id="astructcc__xml__limits_html_a0ff76318c63626e0c7d356cc1eeec041"><div class="ttname"><a href="structcc__xml__limits.html#a0ff76318c63626e0c7d356cc1eeec041">cc_xml_limits::depth</a></div><div class="ttdeci">size_t depth</div><div class="ttdef"><b>Definition</b> document.h:90</div></div>
+<div class="ttc" id="astructcc__xml__limits_html_a5668dad9d2e848d50b13e36b11e98749"><div class="ttname"><a href="structcc__xml__limits.html#a5668dad9d2e848d50b13e36b11e98749">cc_xml_limits::attributes</a></div><div class="ttdeci">size_t attributes</div><div class="ttdef"><b>Definition</b> document.h:87</div></div>
+<div class="ttc" id="astructcc__xml__limits_html_a5a33d075aaa4f1bb286f98b455c44840"><div class="ttname"><a href="structcc__xml__limits.html#a5a33d075aaa4f1bb286f98b455c44840">cc_xml_limits::expanded_bytes</a></div><div class="ttdeci">size_t expanded_bytes</div><div class="ttdef"><b>Definition</b> document.h:79</div></div>
+<div class="ttc" id="astructcc__xml__limits_html_a65fd8d72b4759d571c388de6c1174f3a"><div class="ttname"><a href="structcc__xml__limits.html#a65fd8d72b4759d571c388de6c1174f3a">cc_xml_limits::input_bytes</a></div><div class="ttdeci">size_t input_bytes</div><div class="ttdef"><b>Definition</b> document.h:75</div></div>
+<div class="ttc" id="astructcc__xml__limits_html_acc4fdbfdb1ae7a360c113fa47fefcaff"><div class="ttname"><a href="structcc__xml__limits.html#acc4fdbfdb1ae7a360c113fa47fefcaff">cc_xml_limits::elements</a></div><div class="ttdeci">size_t elements</div><div class="ttdef"><b>Definition</b> document.h:83</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a></li><li class="navelem"><a class="el" href="dir_469ed70aca823fd8322768ad54869f94.html">Inventor</a></li><li class="navelem"><a class="el" href="dir_c926cf464acaebc2091d00c8a935648f.html">C</a></li><li class="navelem"><a class="el" href="dir_86db8f5a283247f455059497615f9584.html">XML</a></li><li class="navelem"><b>document.h</b></li>
-    <li class="footer">Generated on Mon Dec 21 2026 16:46:56 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Mon Dec 21 2026 16:48:14 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>

@@ -106,7 +106,7 @@ var NAVTREEINDEX3 =
 "classSbBSPTree.html#ac87b2bc35a326f28d56d0db46a1b70a7":[3,1,9,12],
 "classSbBSPTree.html#ae2d8a472cce88969ad72455554f25842":[3,1,9,3],
 "classSbBSPTree.html#aefdf2b4c4b3532da4813e266578de681":[3,1,9,14],
-"classSbBarrier.html":[5,0,4],
+"classSbBarrier.html":[5,0,5],
 "classSbBox2d.html":[3,1,1],
 "classSbBox2d.html#a078627a91962bc8eb5d91ef1f7ca2d0d":[3,1,1,24],
 "classSbBox2d.html#a136376a27439d712e88e3624a6e5b70c":[3,1,1,14],

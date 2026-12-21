@@ -1,7 +1,7 @@
 var NAVTREEINDEX28 =
 {
 "classSoNurbsCurve.html#aef273afe49547719243f3a7c5a51ac61":[3,15,65,6],
-"classSoNurbsP.html":[5,0,486],
+"classSoNurbsP.html":[5,0,487],
 "classSoNurbsProfile.html":[3,15,66],
 "classSoNurbsProfile.html#a1e5cb855e47b5428b5dcc80068048756":[3,15,66,1],
 "classSoNurbsProfile.html#a3df0c59559587883e32641614684c770":[3,15,66,5],

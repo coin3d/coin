@@ -17,6 +17,45 @@
     <filename>structcc__string.html</filename>
   </compound>
   <compound kind="struct">
+    <name>cc_xml_limits</name>
+    <filename>structcc__xml__limits.html</filename>
+    <member kind="variable">
+      <type>size_t</type>
+      <name>attributes</name>
+      <anchorfile>structcc__xml__limits.html</anchorfile>
+      <anchor>a5668dad9d2e848d50b13e36b11e98749</anchor>
+      <arglist></arglist>
+    </member>
+    <member kind="variable">
+      <type>size_t</type>
+      <name>depth</name>
+      <anchorfile>structcc__xml__limits.html</anchorfile>
+      <anchor>a0ff76318c63626e0c7d356cc1eeec041</anchor>
+      <arglist></arglist>
+    </member>
+    <member kind="variable">
+      <type>size_t</type>
+      <name>elements</name>
+      <anchorfile>structcc__xml__limits.html</anchorfile>
+      <anchor>acc4fdbfdb1ae7a360c113fa47fefcaff</anchor>
+      <arglist></arglist>
+    </member>
+    <member kind="variable">
+      <type>size_t</type>
+      <name>expanded_bytes</name>
+      <anchorfile>structcc__xml__limits.html</anchorfile>
+      <anchor>a5a33d075aaa4f1bb286f98b455c44840</anchor>
+      <arglist></arglist>
+    </member>
+    <member kind="variable">
+      <type>size_t</type>
+      <name>input_bytes</name>
+      <anchorfile>structcc__xml__limits.html</anchorfile>
+      <anchor>a65fd8d72b4759d571c388de6c1174f3a</anchor>
+      <arglist></arglist>
+    </member>
+  </compound>
+  <compound kind="struct">
     <name>SoLazyElement::CoinState</name>
     <filename>structSoLazyElement_1_1CoinState.html</filename>
   </compound>
@@ -90615,6 +90654,28 @@
     <name>coin_XML</name>
     <title>XML related functions and objects</title>
     <filename>group__coin__XML.html</filename>
+    <class kind="struct">cc_xml_limits</class>
+    <member kind="typedef">
+      <type>enum cc_xml_limit_hit</type>
+      <name>cc_xml_limit_hit</name>
+      <anchorfile>group__coin__XML.html</anchorfile>
+      <anchor>ga0e622f1328175eb65b8efcf77b668da9</anchor>
+      <arglist></arglist>
+    </member>
+    <member kind="typedef">
+      <type>struct cc_xml_limits</type>
+      <name>cc_xml_limits</name>
+      <anchorfile>group__coin__XML.html</anchorfile>
+      <anchor>ga6ae1d26e4e5d8fc7544e5e79f6e8b1a0</anchor>
+      <arglist></arglist>
+    </member>
+    <member kind="enumeration">
+      <type></type>
+      <name>cc_xml_doc::cc_xml_limit_hit</name>
+      <anchorfile>group__coin__XML.html</anchorfile>
+      <anchor>ga091d5e334d072b935da8e7f9116b0448</anchor>
+      <arglist></arglist>
+    </member>
     <member kind="function">
       <type>void</type>
       <name>cc_xml_doc::cc_xml_doc_delete_x</name>
@@ -90630,6 +90691,20 @@
       <arglist>(const cc_xml_doc *doc, cc_xml_filter_cb **cb, void **userdata)</arglist>
     </member>
     <member kind="function">
+      <type>cc_xml_limit_hit</type>
+      <name>cc_xml_doc::cc_xml_doc_get_limit_hit</name>
+      <anchorfile>group__coin__XML.html</anchorfile>
+      <anchor>gadb2f524555beab721fe8aba8f28128f5</anchor>
+      <arglist>(const cc_xml_doc *doc)</arglist>
+    </member>
+    <member kind="function">
+      <type>void</type>
+      <name>cc_xml_doc::cc_xml_doc_get_limits</name>
+      <anchorfile>group__coin__XML.html</anchorfile>
+      <anchor>ga997add0615b6c62c52c3d82c04b1992a</anchor>
+      <arglist>(const cc_xml_doc *doc, cc_xml_limits *limits)</arglist>
+    </member>
+    <member kind="function">
       <type>cc_xml_doc *</type>
       <name>cc_xml_doc::cc_xml_doc_new</name>
       <anchorfile>group__coin__XML.html</anchorfile>
@@ -90642,6 +90717,13 @@
       <anchorfile>group__coin__XML.html</anchorfile>
       <anchor>ga80383244e73c1e8bebe041d60a04fc26</anchor>
       <arglist>(cc_xml_doc *doc, cc_xml_filter_cb *cb, void *userdata)</arglist>
+    </member>
+    <member kind="function">
+      <type>SbBool</type>
+      <name>cc_xml_doc::cc_xml_doc_set_limits_x</name>
+      <anchorfile>group__coin__XML.html</anchorfile>
+      <anchor>gafe410138d8a450cbda109894fdfcb69f</anchor>
+      <arglist>(cc_xml_doc *doc, const cc_xml_limits *limits)</arglist>
     </member>
   </compound>
   <compound kind="group">
