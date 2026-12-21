@@ -465,7 +465,8 @@ SoSTLFileKit::canWriteFile(const char * filename) const
 }
 
 /*!
-  Writes the STL model to an STL file.
+  Writes the STL model to an STL file. Returns \c FALSE on
+  open, write or close failure. A failure can leave a partial file.
 
   \sa binary, info, canWriteFile, canReadScene
 */
@@ -494,19 +495,33 @@ SoSTLFileKit::writeFile(const char * filename)
       SoDebugError::post("SoSTLFileKit::writeFile",
                          "error: '%s'",
                          stl_writer_get_error(writer));
+      stl_writer_destroy(writer);
       return FALSE;
     }
   }
 
   this->ref();
-  SoCallbackAction cba;
-  cba.addTriangleCallback(SoNode::getClassTypeId(), put_facet_cb, writer);
-  cba.apply(this);
+  try {
+    SoCallbackAction cba;
+    cba.addTriangleCallback(SoNode::getClassTypeId(), put_facet_cb, writer);
+    cba.apply(this);
+  }
+  catch (...) {
+    this->unrefNoDelete();
+    stl_writer_destroy(writer);
+    throw;
+  }
   this->unrefNoDelete();
 
-  stl_writer_destroy(writer);
-
-  return TRUE;
+  const char * rawerror = stl_writer_get_error(writer);
+  const SbString error(rawerror ? rawerror : "");
+  const int status = stl_writer_destroy(writer);
+  if (status != STL_OK) {
+    if (error.getLength() > 0) SoDebugError::post("SoSTLFileKit::writeFile", "%s", error.getString());
+    else SoDebugError::post("SoSTLFileKit::writeFile",
+                            "Could not finish writing '%s'.", filename);
+  }
+  return status == STL_OK;
 }
 
 // *************************************************************************
@@ -755,6 +770,7 @@ SoSTLFileKit::put_facet_cb(void * closure,
 {
   assert(closure); assert(v1); assert(v2); assert(v3);
   stl_writer * writer = (stl_writer *) closure;
+  if (stl_writer_get_error(writer)) return;
 
   SbVec3f vertex1(v1->getPoint());
   SbVec3f vertex2(v2->getPoint());
@@ -790,14 +806,7 @@ SoSTLFileKit::put_facet_cb(void * closure,
 // stl_writer_destroy(), and the binary/ascii probing in
 // stl_reader_create()): round-trip a simple scene through
 // SoSTLFileKit::writeFile()/readFile() and check the triangle count
-// survives exactly. This exercises every readok/writeok accumulation
-// site fixed in fix/unused-but-set-variable-clang along its success
-// path -- the only path testable here without crashing the test
-// binary, since those sites intentionally assert() (a no-op under
-// NDEBUG) rather than change behavior on I/O failure. The actual
-// I/O-failure path is covered separately by
-// testsuite/reproducers/stl-writer-devfull/, which needs a Debug build
-// and a POSIX-only /dev/full trick to force a real write failure.
+// survives exactly. The standalone SoSTLWriteStatus test exercises I/O errors.
 
 static int32_t
 STLRoundtripTriangleCount(SoNode * scene)

@@ -147,6 +147,7 @@
 SbStringList * SoInput::dirsearchlist = NULL;
 
 static SbStorage * soinput_tls = NULL;
+static size_t soinput_generation = 0;
 
 struct soinput_tls_data {
   SbStringList * searchlist;
@@ -219,6 +220,7 @@ SoInput::constructorsCommon(void)
   if (!SoDB::isInitialized()) { SoDB::init(); }
 
   PRIVATE(this) = new SoInputP(this);
+  PRIVATE(this)->librarygeneration = soinput_generation;
 
   /* It is not possible to "pass" C library data from the application
      to a MSWin .DLL, so this is necessary to get hold of the stderr
@@ -239,33 +241,21 @@ SoInput::constructorsCommon(void)
 
 /*!
   Destructor. Runs SoInput::closeFile() to close any open files.
+  An input can be destroyed after SoDB::finish(). Create a new input
+  after initializing Coin again.
 */
 SoInput::~SoInput(void)
 {
   this->closeFile();
 
-  // FIXME: this causes a crash if SoDB::cleanup() was already called,
-  // as the atexit-function destructed soinput_tls. This can
-  // e.g. happen for the following, common main() structure:
-  //
-  // int main(void) {
-  //   SoDB::init();
-  //   [...]
-  //   SoInput in;
-  //   [...]
-  //   SoDB::cleanup();
-  //   return 0;
-  // }
-  //
-  // 20041022 mortene.
-  soinput_tls_data * data = (soinput_tls_data *)soinput_tls->get();
-
-  data->instancecount--;
-  if (data->instancecount == 0) {
-    for (int i = 0; i < data->searchlist->getLength(); i++) {
-      delete (*data->searchlist)[i];
+  if (soinput_tls && PRIVATE(this)->librarygeneration == soinput_generation) {
+    soinput_tls_data * data = (soinput_tls_data *)soinput_tls->get();
+    if (--data->instancecount == 0) {
+      for (int i = 0; i < data->searchlist->getLength(); i++) {
+        delete (*data->searchlist)[i];
+      }
+      data->searchlist->truncate(0);
     }
-    data->searchlist->truncate(0);
   }
 
   delete PRIVATE(this);
@@ -553,7 +543,7 @@ SoInput::pushFile(const char * filename)
   // File::readNamedFile, which calls pushFile. No other files than
   // the pushed file should end up on the stack.
   if (this->filestack.getLength() == 1 &&
-      this->filestack[0]->ivFilePointer() == coin_get_stdin() &&
+      this->filestack[0]->isStdin() &&
       !PRIVATE(this)->usingstdin) {
 
     this->closeFile();
@@ -593,7 +583,8 @@ SoInput::closeFile(void)
 {
   // Remove all entries, including the default <stdin>.
   while (this->filestack.getLength() > 0) {
-    if (!this->fromBuffer() && (this->getCurFile() != coin_get_stdin())) {
+    if (soinput_tls && PRIVATE(this)->librarygeneration == soinput_generation &&
+        !this->fromBuffer() && !this->getTopOfStack()->isStdin()) {
       SbString s = SoInput::getPathname(this->getTopOfStack()->ivFilename());
       if (s.getLength()) SoInput::removeDirectory(s.getString());
     }
@@ -1507,8 +1498,8 @@ SoInput::readBinaryArray(double * d, int length)
 }
 
 /*!
-  Returns \c TRUE if we are at the end of the current stream, otherwise
-  \c FALSE.
+  Returns \c TRUE if the current stream has stopped. Use hasReadError()
+  to distinguish a read failure from ordinary end of file.
  */
 SbBool
 SoInput::eof(void) const
@@ -1516,6 +1507,19 @@ SoInput::eof(void) const
   SoInput_FileInfo * fi = this->getTopOfStack();
   if (!fi) return TRUE;
   return fi->isEndOfFile();
+}
+
+/*!
+  Returns TRUE if the current stream stopped because of a read failure.
+  After read() returns FALSE, use this to distinguish a failed stream from
+  ordinary end of file. The flag is reset when the current stream is replaced.
+*/
+SbBool
+SoInput::hasReadError(void) const
+{
+  if (this->filestack.getLength() == 0) return FALSE;
+  SoInput_FileInfo * fi = this->getTopOfStack();
+  return fi ? fi->hasReadError() : FALSE;
 }
 
 /*!
@@ -1870,6 +1874,7 @@ SoInput::init(void)
   SoInput::dirsearchlist = new SbStringList;
   SoInput::addDirectoryFirst(".");
 
+  ++soinput_generation;
   soinput_tls = new SbStorage(sizeof(soinput_tls_data),
                               soinput_construct_tls_data,
                               soinput_destruct_tls_data);
@@ -2120,7 +2125,7 @@ SoInput::checkHeader(SbBool bValidateBufferHeader)
   // telling if the user want to use <stdin> to read from or not when
   // a new file is pushed on the stack.
   if (this->filestack.getLength() == 1 &&
-      fi->ivFilePointer() == coin_get_stdin() &&
+      fi->isStdin() &&
       !PRIVATE(this)->usingstdin) {
 
     PRIVATE(this)->usingstdin = TRUE;

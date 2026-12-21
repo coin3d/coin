@@ -178,6 +178,8 @@ class SoOutputP {
 public:
   SoOutputP(void) {
     this->writer = NULL;
+    this->defaultunavailable = FALSE;
+    this->finished = FALSE;
   }
   ~SoOutputP() {
     delete this->writer;
@@ -190,6 +192,7 @@ public:
   int indentlevel;
   SbBool writecompact;
   SbBool disabledwriting;
+  SbBool finished;
   SbString * headerstring;
   SoOutput::Stage stage;
   uint32_t annotationbits;
@@ -256,18 +259,49 @@ public:
   }
 
   SoOutput_Writer * getWriter(void) {
+    // If the default output was unavailable, try again. But not after a
+    // write failed, as we would then continue in the middle of a stream.
+    if (this->defaultunavailable && !this->disabledwriting) {
+      this->setWriter(NULL);
+    }
+    if (this->writer == NULL && this->finished) {
+      this->writer = new SoOutput_FileWriter(NULL, FALSE);
+    }
     if (this->writer == NULL) {
-      this->writer = SoOutput_Writer::createWriter(coin_get_stdout(), FALSE,
+      FILE * fp = coin_get_stdout();
+      this->writer = SoOutput_Writer::createWriter(fp, FALSE,
                                                    this->compmethod, this->complevel);
+      this->defaultunavailable = (fp == NULL);
     }
     return this->writer;
   }
   void setWriter(SoOutput_Writer * writerptr) {
     delete this->writer;
     this->writer = writerptr;
+    this->defaultunavailable = FALSE;
+  }
+  SbBool finishWriter(void) {
+    if (!this->writer) return TRUE;
+    SbBool ok;
+    switch (this->writer->getType()) {
+    case SoOutput_Writer::MEMBUFFER:
+      return TRUE;
+    case SoOutput_Writer::GZFILE:
+      ok = static_cast<SoOutput_GZFileWriter *>(this->writer)->finish();
+      break;
+    case SoOutput_Writer::BZ2FILE:
+      ok = static_cast<SoOutput_BZ2FileWriter *>(this->writer)->finish();
+      break;
+    default:
+      ok = static_cast<SoOutput_FileWriter *>(this->writer)->finish();
+      break;
+    }
+    this->setWriter(NULL);
+    return ok;
   }
 private:
   SoOutput_Writer * writer;
+  SbBool defaultunavailable;
 
 };
 
@@ -442,9 +476,41 @@ void
 SoOutput::closeFile(void)
 {
   if (PRIVATE(this)->usercalledopenfile) {
-    PRIVATE(this)->setWriter(NULL);
+    if (!PRIVATE(this)->finishWriter()) PRIVATE(this)->disabledwriting = TRUE;
     PRIVATE(this)->usercalledopenfile = FALSE;
   }
+}
+
+/*!
+  Finish writing the current destination and return \c FALSE if a write
+  or finalization failed. This closes files opened by Coin and flushes
+  caller-owned streams without closing them. The memory buffer remains
+  available through getBuffer(). Repeated calls return the same result.
+  Call reset() or set a new destination before writing again.
+
+  \sa closeFile(), hasWriteError()
+*/
+SbBool
+SoOutput::finish(void)
+{
+  if (!PRIVATE(this)->finished) {
+    if (!PRIVATE(this)->finishWriter()) PRIVATE(this)->disabledwriting = TRUE;
+    PRIVATE(this)->finished = TRUE;
+    PRIVATE(this)->usercalledopenfile = FALSE;
+  }
+  return !this->hasWriteError();
+}
+
+/*!
+  Return whether writing or finalization of the current output failed.
+  Use finish() to check errors deferred by file buffering or compression.
+
+  \sa finish()
+*/
+SbBool
+SoOutput::hasWriteError(void) const
+{
+  return PRIVATE(this)->disabledwriting;
 }
 
 /*!
@@ -1032,9 +1098,10 @@ SoOutput::writeBinaryArray(const unsigned char * constc, const int length)
   // this is in the public API, so I've chosen to keep it as this (for
   // now).  -mortene.
 
-  if (PRIVATE(this)->disabledwriting) return;
+  if (PRIVATE(this)->disabledwriting || PRIVATE(this)->finished) return;
 
   this->checkHeader();
+  if (PRIVATE(this)->disabledwriting) return;
 
   size_t wrote = PRIVATE(this)->getWriter()->write((const char*) constc,
                                                    (size_t) length,
@@ -1184,6 +1251,10 @@ SoOutput::reset(void)
   PRIVATE(this)->defstack.append(NULL);
 
   PRIVATE(this)->disabledwriting = FALSE;
+  if (PRIVATE(this)->finished && !this->isToBuffer()) {
+    PRIVATE(this)->setWriter(NULL);
+  }
+  PRIVATE(this)->finished = FALSE;
   this->wroteHeader = FALSE;
   PRIVATE(this)->indentlevel = 0;
 }

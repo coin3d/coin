@@ -25,6 +25,7 @@ set(COIN_ACTIONS_FILES
 set(COIN_ACTIONS_INTERNAL_FILES
 	SoActionP.h
 	SoActionP.cpp
+	SoGetBoundingBoxActionP.h
 	SoSubActionP.h
 )
 

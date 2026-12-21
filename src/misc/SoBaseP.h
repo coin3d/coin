@@ -89,6 +89,8 @@ public:
 
   static SbBool readReference(SoInput * in, SoBase *& base);
   static SbBool readBase(SoInput * in, SbName & classname, SoBase *& base);
+  static SbBool readBase(SoInput * in, SbName & classname, SoBase *& base,
+                         SbName * refname, SoBase ** prevref);
   static SbBool readBaseInstance(SoInput * in, const SbName & classname,
                                  const SbName & refname, SoBase *& base);
 
@@ -103,6 +105,7 @@ public:
   struct NotifyData {
     SoNotList * list;
     SoBase * thisp;
+    SbPList * notified;
   };
 
 }; // SoBase::PImpl

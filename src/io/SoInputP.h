@@ -66,6 +66,7 @@ public:
   static SbBool isNameCharVRML2(unsigned char c, SbBool validIdent);
 
   SbBool usingstdin;
+  size_t librarygeneration;
 
   SbHash<const char *, SoBase *> copied_references;
 

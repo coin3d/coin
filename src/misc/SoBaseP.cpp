@@ -196,6 +196,8 @@ void
 SoBase::PImpl::rbptree_notify_cb(void * auditor, void * type, void * closure)
 {
   NotifyData * data = static_cast<NotifyData *>(closure);
+  if (data->notified->find(auditor) >= 0) return;
+  data->notified->append(auditor);
 
   // MSVC7 on 64-bit Windows wants to go through this type when
   // casting from void*.
@@ -262,6 +264,13 @@ SoBase::PImpl::readReference(SoInput * in, SoBase *& base)
 SbBool
 SoBase::PImpl::readBase(SoInput * in, SbName & classname, SoBase *& base)
 {
+  return SoBase::PImpl::readBase(in, classname, base, NULL, NULL);
+}
+
+SbBool
+SoBase::PImpl::readBase(SoInput * in, SbName & classname, SoBase *& base,
+                        SbName * readrefname, SoBase ** readprevref)
+{
   assert(classname != "");
 
 #if COIN_DEBUG && 0 // debug
@@ -315,6 +324,9 @@ SoBase::PImpl::readBase(SoInput * in, SbName & classname, SoBase *& base)
     }
   }
 
+  if (readrefname) *readrefname = refname;
+  if (readprevref) *readprevref = refname ? in->findReference(refname) : NULL;
+
   if (ret) {
     SbBool gotchar = FALSE; // Unnecessary, but kills a compiler warning.
     char c;
@@ -351,6 +363,8 @@ SoBase::PImpl::readBaseInstance(SoInput * in, const SbName & classname,
   assert(classname != "");
 
   SbBool needupgrade = FALSE;
+  SoBase * prevref = refname ? in->findReference(refname) : NULL;
+  SbBool refregistered = FALSE;
 
   // first, try creating an upgradable node, based on the version of
   // the input file.
@@ -369,6 +383,7 @@ SoBase::PImpl::readBaseInstance(SoInput * in, const SbName & classname,
   if (!(!refname)) {
     // Set up new entry in reference hash -- with full name.
     in->addReference(refname, base);
+    refregistered = TRUE;
 
     // Remove reference counter suffix, if any (i.e. "goldsphere+2"
     // becomes "goldsphere").
@@ -477,7 +492,10 @@ SoBase::PImpl::readBaseInstance(SoInput * in, const SbName & classname,
 
 failed:
   if (base) {
-    if (!(!refname)) { in->removeReference(refname); }
+    if (refregistered) {
+      if (prevref) in->addReference(refname, prevref, FALSE);
+      else in->removeReference(refname);
+    }
 
     base->ref();
     base->unref();
