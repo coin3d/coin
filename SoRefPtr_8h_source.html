@@ -144,7 +144,7 @@ $(function(){initNavTree('SoRefPtr_8h_source.html',''); initResizable(); });
 <div class="foldopen" id="foldopen00007" data-start="{" data-end="};">
 <div class="line"><a id="l00007" name="l00007"></a><span class="lineno"><a class="line" href="classSoRefPtr.html">    7</a></span><span class="keyword">class </span><a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a> {</div>
 <div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="keyword">public</span>:</div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span>  <a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a>(<span class="keywordtype">void</span>) <a class="code hl_class" href="classSbList.html">noexcept</a> : ptr(<a class="code hl_class" href="classSbList.html">NULL</a>) { }</div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span>  <a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a>(<span class="keywordtype">void</span>) <a class="code hl_class" href="classSbList.html">noexcept</a> : ptr(<span class="keyword">nullptr</span>) { }</div>
 <div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span> </div>
 <div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span>  <span class="keyword">explicit</span> <a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a>(T * <a class="code hl_class" href="classSbList.html">p</a>) : ptr(<a class="code hl_class" href="classSbList.html">p</a>)</div>
 <div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span>  {</div>
@@ -158,7 +158,7 @@ $(function(){initNavTree('SoRefPtr_8h_source.html',''); initResizable(); });
 <div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span> </div>
 <div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>  <a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a>(<a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a> &amp;&amp; <a class="code hl_class" href="classSbList.html">other</a>) <a class="code hl_class" href="classSbList.html">noexcept</a> : ptr(<a class="code hl_class" href="classSbList.html">other</a>.ptr)</div>
 <div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>  {</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <a class="code hl_class" href="classSbList.html">other</a>.ptr = <a class="code hl_class" href="classSbList.html">NULL</a>;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <a class="code hl_class" href="classSbList.html">other</a>.ptr = <span class="keyword">nullptr</span>;</div>
 <div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>  }</div>
 <div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span> </div>
 <div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>  <a class="code hl_class" href="classSoRefPtr.html">~SoRefPtr</a>(<span class="keywordtype">void</span>)</div>
@@ -172,7 +172,7 @@ $(function(){initNavTree('SoRefPtr_8h_source.html',''); initResizable(); });
 <div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
 <div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>  }</div>
 <div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span> </div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>  <span class="keywordtype">void</span> reset(T * <a class="code hl_class" href="classSbList.html">p</a> = <a class="code hl_class" href="classSbList.html">NULL</a>)</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>  <span class="keywordtype">void</span> reset(T * <a class="code hl_class" href="classSbList.html">p</a> = <span class="keyword">nullptr</span>)</div>
 <div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>  {</div>
 <div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a> <a class="code hl_class" href="classSbList.html">tmp</a>(<a class="code hl_class" href="classSbList.html">p</a>);</div>
 <div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    this-&gt;swap(<a class="code hl_class" href="classSbList.html">tmp</a>);</div>
@@ -181,7 +181,7 @@ $(function(){initNavTree('SoRefPtr_8h_source.html',''); initResizable(); });
 <div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>  T * get(<span class="keywordtype">void</span>) <span class="keyword">const</span> <span class="keyword">noexcept</span> { <span class="keywordflow">return</span> this-&gt;ptr; }</div>
 <div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>  T &amp; operator*(<span class="keywordtype">void</span>)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> *this-&gt;ptr; }</div>
 <div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>  T * operator-&gt;(<span class="keywordtype">void</span>) <span class="keyword">const</span> <span class="keyword">noexcept</span> { <span class="keywordflow">return</span> this-&gt;ptr; }</div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>  <span class="keyword">explicit</span> <span class="keyword">operator</span> bool(<span class="keywordtype">void</span>) <span class="keyword">const</span> <span class="keyword">noexcept</span> { <span class="keywordflow">return</span> this-&gt;ptr != <a class="code hl_class" href="classSbList.html">NULL</a>; }</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>  <span class="keyword">explicit</span> <span class="keyword">operator</span> bool(<span class="keywordtype">void</span>) <span class="keyword">const</span> <span class="keyword">noexcept</span> { <span class="keywordflow">return</span> this-&gt;ptr != <span class="keyword">nullptr</span>; }</div>
 <div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span> </div>
 <div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>  <span class="keywordtype">void</span> swap(<a class="code hl_class" href="classSoRefPtr.html">SoRefPtr</a> &amp; <a class="code hl_class" href="classSbList.html">other</a>) <span class="keyword">noexcept</span></div>
 <div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>  {</div>
@@ -204,7 +204,7 @@ $(function(){initNavTree('SoRefPtr_8h_source.html',''); initResizable(); });
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a></li><li class="navelem"><a class="el" href="dir_469ed70aca823fd8322768ad54869f94.html">Inventor</a></li><li class="navelem"><a class="el" href="dir_c6fd86a54b85be66f511a749989088b2.html">misc</a></li><li class="navelem"><b>SoRefPtr.h</b></li>
-    <li class="footer">Generated on Mon Dec 21 2026 17:08:58 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Mon Dec 21 2026 17:15:57 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
