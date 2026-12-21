@@ -1,5 +1,7 @@
 var NAVTREEINDEX32 =
 {
+"classSoSFColor.html#a6fc5f1ec55c160a56769f174b96b93e1":[3,10,52,2],
+"classSoSFColor.html#ad7db855df524c013e3db0081afe92249":[3,10,52,1],
 "classSoSFColor.html#afcf64b0594f5d66f42b7071ed53f02d0":[3,10,52,5],
 "classSoSFColor.html#afe1a30fbef485d5df05842d50f0969ed":[3,10,52,0],
 "classSoSFColorRGBA.html":[3,10,53],
@@ -247,7 +249,5 @@ var NAVTREEINDEX32 =
 "classSoSFVec4us.html#a741e7108e57b39283f3ce3af3ac2a7d1":[3,10,91,3],
 "classSoSFVec4us.html#ad5ca30377ded69c30bd8d7d79d31e913":[3,10,91,1],
 "classSoSField.html":[3,10,58],
-"classSoSField.html#a8bcb2c917d24ab3e90078b4e4857ca78":[3,10,58,1],
-"classSoSField.html#aec64dd05099f8ed4ad7b1c89277e9689":[3,10,58,0],
-"classSoSTLFileKit.html":[5,0,679]
+"classSoSField.html#a8bcb2c917d24ab3e90078b4e4857ca78":[3,10,58,1]
 };

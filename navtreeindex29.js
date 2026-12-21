@@ -1,5 +1,7 @@
 var NAVTREEINDEX29 =
 {
+"classSoPath.html#ab4848beb2243ec5b8166c38835a1583a":[3,11,21,34],
+"classSoPath.html#abb68ff2080762ca7f329c4b256d78029":[3,11,21,17],
 "classSoPath.html#ac2c8ab31aaece572afc70082e52f81cd":[3,11,21,22],
 "classSoPath.html#acb2027f6e94182bea1dbbed10f2a6a0f":[3,11,21,8],
 "classSoPath.html#acca61df3c242a3330b500841a8dc5bc6":[3,11,21,1],
@@ -247,7 +249,5 @@ var NAVTREEINDEX29 =
 "classSoPrimitiveVertex.html#a40c5330df46357e89b910bac75667192":[3,11,25,2],
 "classSoPrimitiveVertex.html#a40d460c91b80537f1ec5a8b2d46d5a91":[3,11,25,5],
 "classSoPrimitiveVertex.html#a53296f548ea1342053078d38643e6535":[3,11,25,13],
-"classSoPrimitiveVertex.html#a53b5ca1fa9e692a106dc7f9c928a615e":[3,11,25,22],
-"classSoPrimitiveVertex.html#a579d0dc78e73ac036a03e657203454f7":[3,11,25,15],
-"classSoPrimitiveVertex.html#a5cf6c0630f3355391048f18cad572166":[3,11,25,7]
+"classSoPrimitiveVertex.html#a53b5ca1fa9e692a106dc7f9c928a615e":[3,11,25,22]
 };

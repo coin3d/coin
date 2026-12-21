@@ -18,5 +18,6 @@ var searchData=
   ['hastransparency_15',['hasTransparency',['../classSoGLMultiTextureImageElement.html#a25f73b974b50b6c739271aec0fadcdab',1,'SoGLMultiTextureImageElement::hasTransparency(SoState *state)'],['../classSoGLMultiTextureImageElement.html#a676cb154cf49dda70e6b9504cdd5154b',1,'SoGLMultiTextureImageElement::hasTransparency(const int unit=0) const override'],['../classSoMultiTextureImageElement.html#ad47f0f9607bb7d98fd4a6e20f93e6635',1,'SoMultiTextureImageElement::hasTransparency()'],['../classSoSFImage.html#a26d439c3b4bcf868f3c84c6303843285',1,'SoSFImage::hasTransparency()'],['../classSoGLImage.html#a39efb9d9356260895b3c763f65ed3905',1,'SoGLImage::hasTransparency()']]],
   ['hasvolume_16',['hasVolume',['../classSbBox3d.html#a208d930fe163c706262fb2d00ef133c4',1,'SbBox3d::hasVolume()'],['../classSbBox3f.html#a53e548067e1dd4f62caee438d69bb6df',1,'SbBox3f::hasVolume()'],['../classSbBox3i32.html#ac2f7d62e09074324ce4bd86621af1f20',1,'SbBox3i32::hasVolume()'],['../classSbBox3s.html#a979b17f99a14ee902f778a6dfc0e068b',1,'SbBox3s::hasVolume()']]],
   ['hasworldspaceray_17',['hasWorldSpaceRay',['../classSoRayPickAction.html#af5e8a8881280a900d842faba20273ed7',1,'SoRayPickAction']]],
-  ['havesound_18',['haveSound',['../classSoAudioDevice.html#a57c79f296ba85c130375e05720833dfb',1,'SoAudioDevice']]]
+  ['haswriteerror_18',['hasWriteError',['../classSoOutput.html#ae50728faf38c3dd5a2e476eea296fcdd',1,'SoOutput']]],
+  ['havesound_19',['haveSound',['../classSoAudioDevice.html#a57c79f296ba85c130375e05720833dfb',1,'SoAudioDevice']]]
 ];

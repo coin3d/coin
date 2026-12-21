@@ -52088,6 +52088,13 @@
       <arglist>(const SoBase *base) const</arglist>
     </member>
     <member kind="function">
+      <type>SbBool</type>
+      <name>finish</name>
+      <anchorfile>classSoOutput.html</anchorfile>
+      <anchor>a1febbabf6bfabb19375aa172e3257f0d</anchor>
+      <arglist>(void)</arglist>
+    </member>
+    <member kind="function">
       <type>uint32_t</type>
       <name>getAnnotation</name>
       <anchorfile>classSoOutput.html</anchorfile>
@@ -52127,6 +52134,13 @@
       <name>getStage</name>
       <anchorfile>classSoOutput.html</anchorfile>
       <anchor>a5d454949ef2bcba49c3940fe0418999c</anchor>
+      <arglist>(void) const</arglist>
+    </member>
+    <member kind="function">
+      <type>SbBool</type>
+      <name>hasWriteError</name>
+      <anchorfile>classSoOutput.html</anchorfile>
+      <anchor>ae50728faf38c3dd5a2e476eea296fcdd</anchor>
       <arglist>(void) const</arglist>
     </member>
     <member kind="function">

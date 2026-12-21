@@ -1,5 +1,7 @@
 var NAVTREEINDEX30 =
 {
+"classSoPrimitiveVertex.html#a579d0dc78e73ac036a03e657203454f7":[3,11,25,15],
+"classSoPrimitiveVertex.html#a5cf6c0630f3355391048f18cad572166":[3,11,25,7],
 "classSoPrimitiveVertex.html#a61285c4c3a1ea641dafd21801a1e5ac4":[3,11,25,18],
 "classSoPrimitiveVertex.html#a651a05ef3d7da4b77e1a3f634df69ed5":[3,11,25,21],
 "classSoPrimitiveVertex.html#a6520a723b75e5b1b40728ee06b6cfaf2":[3,11,25,14],
@@ -247,7 +249,5 @@ var NAVTREEINDEX30 =
 "classSoRenderManager.html#a4e7144a5d1746a0ad2ad0d42946b6715":[5,0,541,47],
 "classSoRenderManager.html#a51599fe55ca260979678e62de52585d3":[5,0,541,18],
 "classSoRenderManager.html#a541b2b59f3bc72d32146be948440f074":[5,0,541,52],
-"classSoRenderManager.html#a58329aea3262e2e23010b7531cc4b893":[5,0,541,9],
-"classSoRenderManager.html#a5f59f1429587b5bf12107d33935030e1":[5,0,541,57],
-"classSoRenderManager.html#a62b093b4687c42f4a9668d4b5334ef1d":[5,0,541,61]
+"classSoRenderManager.html#a58329aea3262e2e23010b7531cc4b893":[5,0,541,9]
 };

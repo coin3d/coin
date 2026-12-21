@@ -1,13 +1,15 @@
 var NAVTREEINDEX43 =
 {
-"classSoVRMLSound.html#a7f092c629c91db1c56c5c868c00f5217":[3,20,3,16],
+"classSoVRMLSound.html#a688c96684d4a4d85d20a04f965bc6673":[3,23,41,15],
+"classSoVRMLSound.html#a688c96684d4a4d85d20a04f965bc6673":[3,20,3,15],
 "classSoVRMLSound.html#a7f092c629c91db1c56c5c868c00f5217":[3,23,41,16],
-"classSoVRMLSound.html#a9209c110ffd5cf1226fd59b9a8cbba7a":[3,20,3,13],
+"classSoVRMLSound.html#a7f092c629c91db1c56c5c868c00f5217":[3,20,3,16],
 "classSoVRMLSound.html#a9209c110ffd5cf1226fd59b9a8cbba7a":[3,23,41,13],
+"classSoVRMLSound.html#a9209c110ffd5cf1226fd59b9a8cbba7a":[3,20,3,13],
 "classSoVRMLSound.html#a992e2e478fa2e4c3988df8ce8d1a6f09":[3,20,3,2],
 "classSoVRMLSound.html#a992e2e478fa2e4c3988df8ce8d1a6f09":[3,23,41,2],
-"classSoVRMLSound.html#a9f078df5cfede11fbdd68236a10e7b08":[3,20,3,9],
 "classSoVRMLSound.html#a9f078df5cfede11fbdd68236a10e7b08":[3,23,41,9],
+"classSoVRMLSound.html#a9f078df5cfede11fbdd68236a10e7b08":[3,20,3,9],
 "classSoVRMLSound.html#aa6974aef0559a8727b25d399dd78d5f3":[3,20,3,20],
 "classSoVRMLSound.html#aa6974aef0559a8727b25d399dd78d5f3":[3,23,41,20],
 "classSoVRMLSound.html#aac5a9efd4b80a91c0864daa717689b73":[3,20,3,8],
@@ -247,7 +249,5 @@ var NAVTREEINDEX43 =
 "classSoVRMLVertexShape.html#a820f747097d2c5c0cad633a3c1cce62b":[5,0,828,14],
 "classSoVRMLVertexShape.html#a97b1c04fbcf93b400eef6243935f661b":[5,0,828,1],
 "classSoVRMLVertexShape.html#aa22a1f523766631c8cbaa03a64744cd5":[5,0,828,12],
-"classSoVRMLVertexShape.html#aad66b7898eda09b9dd3a163ad48cb15b":[5,0,828,9],
-"classSoVRMLVertexShape.html#ab1d787448cccf69b1093b5c1eda21011":[5,0,828,2],
-"classSoVRMLVertexShape.html#ab5de75bbe9b3c7b7eb410a97ec1c754b":[5,0,828,5]
+"classSoVRMLVertexShape.html#aad66b7898eda09b9dd3a163ad48cb15b":[5,0,828,9]
 };

@@ -175,6 +175,8 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a164e1c3bc35933add8a2651905a3735a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9cb8384168c1d95488cb537c063e30e4" id="r_a9cb8384168c1d95488cb537c063e30e4"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9cb8384168c1d95488cb537c063e30e4">findReference</a> (<a class="el" href="classSbList.html">const</a> <a class="el" href="classSoBase.html">SoBase</a> *base) <a class="el" href="classSbList.html">const</a></td></tr>
 <tr class="separator:a9cb8384168c1d95488cb537c063e30e4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1febbabf6bfabb19375aa172e3257f0d" id="r_a1febbabf6bfabb19375aa172e3257f0d"><td class="memItemLeft" align="right" valign="top">SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1febbabf6bfabb19375aa172e3257f0d">finish</a> (<a class="el" href="classSbList.html">void</a>)</td></tr>
+<tr class="separator:a1febbabf6bfabb19375aa172e3257f0d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a93a2381046d761beeaa7f76145bc02fd" id="r_a93a2381046d761beeaa7f76145bc02fd"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93a2381046d761beeaa7f76145bc02fd">getAnnotation</a> (<a class="el" href="classSbList.html">void</a>)</td></tr>
 <tr class="separator:a93a2381046d761beeaa7f76145bc02fd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aff275ad2c2364a2f091a9bbc90a1f2e4" id="r_aff275ad2c2364a2f091a9bbc90a1f2e4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">virtual</a> SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aff275ad2c2364a2f091a9bbc90a1f2e4">getBuffer</a> (<a class="el" href="classSbList.html">void</a> *&amp;<a class="el" href="classSbList.html">bufPointer</a>, size_t &amp;<a class="el" href="classSbList.html">nBytes</a>) <a class="el" href="classSbList.html">const</a></td></tr>
@@ -187,6 +189,8 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a29933d0eef663faeae145afe9a567836"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5d454949ef2bcba49c3940fe0418999c" id="r_a5d454949ef2bcba49c3940fe0418999c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#af5f67f92434acc6d7c7619d3ef1dfb7f">Stage</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5d454949ef2bcba49c3940fe0418999c">getStage</a> (<a class="el" href="classSbList.html">void</a>) <a class="el" href="classSbList.html">const</a></td></tr>
 <tr class="separator:a5d454949ef2bcba49c3940fe0418999c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae50728faf38c3dd5a2e476eea296fcdd" id="r_ae50728faf38c3dd5a2e476eea296fcdd"><td class="memItemLeft" align="right" valign="top">SbBool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae50728faf38c3dd5a2e476eea296fcdd">hasWriteError</a> (<a class="el" href="classSbList.html">void</a>) <a class="el" href="classSbList.html">const</a></td></tr>
+<tr class="separator:ae50728faf38c3dd5a2e476eea296fcdd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8625a0963e65ae38cf211979b0ea0c7c" id="r_a8625a0963e65ae38cf211979b0ea0c7c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">void</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8625a0963e65ae38cf211979b0ea0c7c">incrementIndent</a> (<a class="el" href="classSbList.html">const</a> int <a class="el" href="classSbList.html">levels</a>=1)</td></tr>
 <tr class="separator:a8625a0963e65ae38cf211979b0ea0c7c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a80e9261a4563b7441d2fe7cdca92471c" id="r_a80e9261a4563b7441d2fe7cdca92471c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classSbList.html">virtual</a> <a class="el" href="classSbList.html">void</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a80e9261a4563b7441d2fe7cdca92471c">indent</a> (<a class="el" href="classSbList.html">void</a>)</td></tr>
@@ -845,6 +849,25 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a1febbabf6bfabb19375aa172e3257f0d" name="a1febbabf6bfabb19375aa172e3257f0d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1febbabf6bfabb19375aa172e3257f0d">&#9670;&#160;</a></span>finish()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">SbBool SoOutput::finish </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classSbList.html">void</a></td>          <td class="paramname"><span class="paramname"></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Finish writing the current destination and return <code>FALSE</code> if a write or finalization failed. This closes files opened by Coin and flushes caller-owned streams without closing them. The memory buffer remains available through <a class="el" href="#aff275ad2c2364a2f091a9bbc90a1f2e4">getBuffer()</a>. Repeated calls return the same result. Call <a class="el" href="#a00035cbc43d148976dc9dfef26f13932">reset()</a> or set a new destination before writing again.</p>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#a731b0fb2e9d1bc7022072c731a016e80">closeFile()</a>, <a class="el" href="#ae50728faf38c3dd5a2e476eea296fcdd">hasWriteError()</a> </dd></dl>
+
+</div>
+</div>
 <a id="a93a2381046d761beeaa7f76145bc02fd" name="a93a2381046d761beeaa7f76145bc02fd"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a93a2381046d761beeaa7f76145bc02fd">&#9670;&#160;</a></span>getAnnotation()</h2>
 
@@ -1069,6 +1092,25 @@ Protected Attributes</h2></td></tr>
 <p>Returns an indicator on the current write stage. Writing is done in two passes, one to count and check connections, one to do the actual ASCII or binary export of data.</p>
 <p>You should not need to use this method, as it is meant for internal purposes in Coin.</p>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#ad6b89daf5481cda8842a32d1731a919f">setStage()</a> </dd></dl>
+
+</div>
+</div>
+<a id="ae50728faf38c3dd5a2e476eea296fcdd" name="ae50728faf38c3dd5a2e476eea296fcdd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae50728faf38c3dd5a2e476eea296fcdd">&#9670;&#160;</a></span>hasWriteError()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">SbBool SoOutput::hasWriteError </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classSbList.html">void</a></td>          <td class="paramname"><span class="paramname"></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Return whether writing or finalization of the current output failed. Use <a class="el" href="#a1febbabf6bfabb19375aa172e3257f0d">finish()</a> to check errors deferred by file buffering or compression.</p>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#a1febbabf6bfabb19375aa172e3257f0d">finish()</a> </dd></dl>
 
 </div>
 </div>
@@ -2186,7 +2228,7 @@ Protected Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="classSoOutput.html">SoOutput</a></li>
-    <li class="footer">Generated on Mon Dec 21 2026 19:08:17 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
+    <li class="footer">Generated on Mon Dec 21 2026 19:17:15 for Coin by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.10.0 </li>
   </ul>
 </div>
 </body>
