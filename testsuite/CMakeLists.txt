@@ -15,6 +15,7 @@ include(scene-texture-wrap/Tests.cmake)
 include(scene-texture-scene-policy/Tests.cmake)
 include(gl-context-maps/Tests.cmake)
 include(fonts/Tests.cmake)
+include(cache-dependencies/Tests.cmake)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND COIN_BUILD_SHARED_LIBS AND CMAKE_NM)
   add_test(NAME LegacyExportedSymbols
@@ -138,6 +139,19 @@ if(COIN_BUILD_LEGACY_GL_RENDERER)
         set_tests_properties(ShadowClippingGLX_${shadow_case} PROPERTIES
           SKIP_RETURN_CODE 77 LABELS "shadows;native-gl;clipping" TIMEOUT 120)
       endforeach()
+      add_executable(CoinShadowNestedStyleGLXTest shadows/NestedStyleGLXTest.cpp)
+      target_include_directories(CoinShadowNestedStyleGLXTest PRIVATE
+        ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+        ${PROJECT_SOURCE_DIR}/include/Inventor/annex
+        ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
+      target_link_libraries(CoinShadowNestedStyleGLXTest
+        Coin ${COIN_TARGET_LINK_LIBRARIES} ${X11_LIBRARIES})
+      foreach(shadow_case directional-custom spot-custom directional-normal spot-normal)
+        add_test(NAME ShadowNestedStyleGLX_${shadow_case}
+          COMMAND CoinShadowNestedStyleGLXTest ${shadow_case})
+        set_tests_properties(ShadowNestedStyleGLX_${shadow_case} PROPERTIES
+          SKIP_RETURN_CODE 77 LABELS "shadows;native-gl;nested;style" TIMEOUT 120)
+      endforeach()
       add_test(NAME BumpProgramGLX COMMAND CoinBumpGLXTest)
       set_tests_properties(BumpProgramGLX PROPERTIES SKIP_RETURN_CODE 77)
 
@@ -179,22 +193,53 @@ if(COIN_BUILD_LEGACY_GL_RENDERER)
       ${COIN_TARGET_INCLUDE_DIRECTORIES} ${X11_INCLUDE_DIR})
     target_compile_definitions(CoinTextureArrayTest PRIVATE COIN_TEST_HAS_X11)
     target_link_libraries(CoinTextureArrayTest Coin ${X11_LIBRARIES})
+    add_executable(CoinTextureCacheTest reproducers/issue-722-texture-vbo/cache.cpp)
+    target_include_directories(CoinTextureCacheTest PRIVATE
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${COIN_TARGET_INCLUDE_DIRECTORIES})
+    target_link_libraries(CoinTextureCacheTest Coin)
     find_program(COIN_TEST_XVFB_RUN xvfb-run)
+    add_executable(CoinTextureBufferReuseTest reproducers/issue-722-texture-vbo/buffer-reuse.cpp)
+    target_compile_definitions(CoinTextureBufferReuseTest PRIVATE COIN_INTERNAL)
+    target_include_directories(CoinTextureBufferReuseTest PRIVATE
+      ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}/src
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${COIN_TARGET_INCLUDE_DIRECTORIES})
+    target_link_libraries(CoinTextureBufferReuseTest Coin OpenGL::GL)
+    if(COIN_TEST_XVFB_RUN)
+      add_test(NAME DefaultTextureBufferReuse COMMAND ${COIN_TEST_XVFB_RUN} -a
+        -s "-screen 0 1280x1024x24 -noreset"
+        $<TARGET_FILE:CoinTextureBufferReuseTest>)
+    else()
+      add_test(NAME DefaultTextureBufferReuse COMMAND CoinTextureBufferReuseTest)
+    endif()
+    set_tests_properties(DefaultTextureBufferReuse PROPERTIES TIMEOUT 60
+      ENVIRONMENT "COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
     if(COIN_TEST_XVFB_RUN)
       add_test(NAME TextureCoordinateArrayRendering
         COMMAND ${COIN_TEST_XVFB_RUN} -a
+          -s "-screen 0 1280x1024x24 -noreset"
           ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/matrix.sh
           $<TARGET_FILE:CoinTextureArrayTest>)
+      add_test(NAME DefaultTextureCoordinateCache
+        COMMAND ${COIN_TEST_XVFB_RUN} -a
+          -s "-screen 0 1280x1024x24 -noreset"
+          ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/cache.sh
+          $<TARGET_FILE:CoinTextureCacheTest>)
     else()
       add_test(NAME TextureCoordinateArrayRendering
         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/matrix.sh
           $<TARGET_FILE:CoinTextureArrayTest>)
+      add_test(NAME DefaultTextureCoordinateCache
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/reproducers/issue-722-texture-vbo/cache.sh
+          $<TARGET_FILE:CoinTextureCacheTest>)
     endif()
     # xvfb-run can report failure even after the child returns 77 when the
     # virtual X server itself could not start.
-    set_tests_properties(TextureCoordinateArrayRendering PROPERTIES
+    set_tests_properties(TextureCoordinateArrayRendering DefaultTextureCoordinateCache PROPERTIES
       SKIP_RETURN_CODE 77
-      SKIP_REGULAR_EXPRESSION "SKIP: no accessible X display for GLX rendering")
+      SKIP_REGULAR_EXPRESSION "SKIP: no accessible X display for GLX rendering"
+      ENVIRONMENT "COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
 
     add_executable(CoinSharedCoordinateBenchmark EXCLUDE_FROM_ALL
       reproducers/issue-833-shared-coordinates/benchmark.cpp)
@@ -202,6 +247,26 @@ if(COIN_BUILD_LEGACY_GL_RENDERER)
       ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
       ${COIN_TARGET_INCLUDE_DIRECTORIES})
     target_link_libraries(CoinSharedCoordinateBenchmark Coin OpenGL::GL)
+    add_executable(CoinDefaultTextureCacheBenchmark EXCLUDE_FROM_ALL
+      reproducers/issue-722-texture-vbo/benchmark.cpp)
+    target_include_directories(CoinDefaultTextureCacheBenchmark PRIVATE
+      ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+      ${COIN_TARGET_INCLUDE_DIRECTORIES})
+    target_link_libraries(CoinDefaultTextureCacheBenchmark Coin OpenGL::GL)
+    foreach(mode late-cleanup cycles)
+      foreach(vbo 0 1)
+        set(test_name DefaultTextureCacheLifecycle_${mode}_vbo${vbo})
+        if(COIN_TEST_XVFB_RUN)
+          add_test(NAME ${test_name} COMMAND ${COIN_TEST_XVFB_RUN} -a
+            -s "-screen 0 1280x1024x24 -noreset"
+            $<TARGET_FILE:CoinTextureCacheTest> property ${mode})
+        else()
+          add_test(NAME ${test_name} COMMAND CoinTextureCacheTest property ${mode})
+        endif()
+        set_tests_properties(${test_name} PROPERTIES TIMEOUT 60
+          ENVIRONMENT "COIN_VERTEX_ARRAYS=1;COIN_VBO=${vbo};COIN_GLXGLUE_NO_PBUFFERS=1;COIN_GLX_PIXMAP_DIRECT_RENDERING=1")
+      endforeach()
+    endforeach()
   endif()
 endif()
 
@@ -263,8 +328,11 @@ macro(create_testsuite input)
 	file(READ ${PROJECT_SOURCE_DIR}/${input} f0)
 	if(f0 MATCHES "#ifdef[ \t]+COIN_TEST_SUITE")
 		# message(STATUS "Parse: ${PROJECT_SOURCE_DIR}/${input} - ${FLPATHSUB}${FLNAME}Test.cpp")
-		# get first include from file, which we assume is include to tested class
-		string(REGEX MATCH "[\n\r]+#include[ \t]<[^\n]+" iclass "${f0}")
+		# Get the first non-configuration include, which we assume names the
+		# tested class. Feature guards may require config.h to appear first.
+		string(REGEX REPLACE
+			"[\n\r]+#include[ \t]+<config\\.h>[^\n\r]*" "" fclass "${f0}")
+		string(REGEX MATCH "[\n\r]+#include[ \t]<[^\n]+" iclass "${fclass}")
 		# get block between '#ifdef COIN_TEST_SUITE' and '#endif'
 		string(REGEX REPLACE ".*#ifdef[ \t]+COIN_TEST_SUITE" "" f1 "${f0}")
 		string(REGEX REPLACE "#endif[ \t/!]+COIN_TEST_SUITE.*" "" f2 "${f1}")
@@ -422,7 +490,6 @@ foreach(_segment_pick_group normal texture material controls native)
   add_test(NAME SegmentPickWeights_${_segment_pick_group}
     COMMAND CoinSegmentPickWeightsTest ${_segment_pick_group})
 endforeach()
-
 
 add_executable(CoinQuadStripPickOrderTest
   quad-strip-pick-order/main.cpp)
@@ -748,6 +815,19 @@ set_target_properties(CoinXmlTransactionalReadTest PROPERTIES
 add_test(NAME CoinXmlTransactionalRead COMMAND CoinXmlTransactionalReadTest)
 set_tests_properties(CoinXmlTransactionalRead PROPERTIES TIMEOUT 10)
 
+add_executable(CoinXmlLimitsTest xml/XmlLimitsTest.cpp)
+target_link_libraries(CoinXmlLimitsTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+target_include_directories(CoinXmlLimitsTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include
+  ${PROJECT_BINARY_DIR}/include
+  ${COIN_TARGET_INCLUDE_DIRECTORIES})
+target_compile_definitions(CoinXmlLimitsTest PRIVATE
+  COIN_XML_TEST_DIRECTORY="${COIN_XML_TRANSACTION_TEST_DIRECTORY}")
+set_target_properties(CoinXmlLimitsTest PROPERTIES
+  DEBUG_POSTFIX "${CMAKE_DEBUG_POSTFIX}")
+add_test(NAME CoinXmlLimits COMMAND CoinXmlLimitsTest)
+set_tests_properties(CoinXmlLimits PROPERTIES TIMEOUT 10)
+
 if(COIN_BUILD_FUZZERS)
   set(COIN_XML_FUZZ_CORPUS "${CMAKE_CURRENT_BINARY_DIR}/xml-fuzz-corpus")
   file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus/"
@@ -843,6 +923,9 @@ endforeach()
 add_library(CoinCHeapHeaderCompileTest OBJECT CHeapHeaderCompileTest.c)
 target_link_libraries(CoinCHeapHeaderCompileTest PRIVATE Coin)
 
+add_library(CoinSoRefPtrHeaderCompileTest OBJECT SoRefPtrHeaderCompileTest.cpp)
+target_link_libraries(CoinSoRefPtrHeaderCompileTest PRIVATE Coin)
+
 include(RegressionTests.cmake)
 
 include(CheckCoreGLHeaders.cmake)
@@ -917,6 +1000,8 @@ target_include_directories(CoinLineDetailTest PRIVATE
   ${COIN_TARGET_INCLUDE_DIRECTORIES})
 add_test(NAME LineDetails_native COMMAND CoinLineDetailTest native)
 add_test(NAME LineDetails_assembler COMMAND CoinLineDetailTest assembler)
+
+include(texture3/Tests.cmake)
 
 # Keep count/callback/picking and each binding in separate processes. A short
 # polyline must not abort and hide failures in a different public action.
@@ -1028,4 +1113,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     COMMAND CoinSoText2ExtendedTest --render)
   set_tests_properties(SoText2ExtendedRenderingBuiltinFont PROPERTIES
     ENVIRONMENT "COIN_FORCE_FREETYPE_OFF=1" SKIP_RETURN_CODE 77 TIMEOUT 30)
+endif()
+
+# SoVertexAttribute must release its lazily created VBO when it is destroyed.
+# Needs an offscreen OpenGL context; returns 77 (skipped) when none is available.
+if(WIN32)
+  add_executable(VertexAttributeVBOLifetimeTest VertexAttributeVBOLifetimeTest.cpp)
+  target_link_libraries(VertexAttributeVBOLifetimeTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+  add_test(NAME VertexAttributeVBOLifetime COMMAND VertexAttributeVBOLifetimeTest)
+  set_tests_properties(VertexAttributeVBOLifetime PROPERTIES
+    SKIP_RETURN_CODE 77
+    TIMEOUT 30
+    ENVIRONMENT
+      "COIN_VBO=1;COIN_VERTEX_ARRAYS=1;COIN_VBO_MIN_LIMIT=20;COIN_VBO_MAX_LIMIT=100000000;COIN_GL_DISABLE_VBO=0")
 endif()
