@@ -2606,8 +2606,14 @@ SoInput::findFile(const char * basename, SbString & fullname)
     }
     n += basename;
 
+#ifdef _MSC_VER
+    struct _stat64 buf;
+    const int result = _stat64(n.getString(), &buf);
+#else
     struct stat buf;
-    if ((stat(n.getString(), &buf) == 0) && !S_ISDIR(buf.st_mode)) {
+    const int result = stat(n.getString(), &buf);
+#endif
+    if ((result == 0) && !S_ISDIR(buf.st_mode)) {
       fp = fopen(n.getString(), "rb");
       if (fp != NULL) {
         if (DEBUG_FILE_SEARCHING) {
