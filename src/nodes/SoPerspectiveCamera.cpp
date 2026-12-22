@@ -146,15 +146,6 @@ SoPerspectiveCamera::viewBoundingBox(const SbBox3f & box, float aspect,
   }
 #endif // COIN_DEBUG
 
-  // First, we want to move the camera in such a way that it is
-  // pointing straight at the center of the scene bounding box -- but
-  // without modifying the rotation value (so we can't use
-  // SoCamera::pointAt()).
-  SbVec3f cameradirection;
-  this->orientation.getValue().multVec(SbVec3f(0, 0, -1), cameradirection);
-  this->position.setValue(box.getCenter() + -cameradirection);
-
-
   // Get the radius of the bounding sphere.
   SbSphere bs;
   bs.circumscribe(box);
@@ -164,23 +155,25 @@ SoPerspectiveCamera::viewBoundingBox(const SbBox3f & box, float aspect,
   // even if the aspect ratio "favorizes" width over height.
   float aspectradius = radius / (aspect < 1.0f ? aspect : 1.0f);
 
-  // Move the camera to the edge of the bounding sphere, while still
-  // pointing at the scene.
-  SbVec3f direction = this->position.getValue() - box.getCenter();
-  (void) direction.normalize(); // we know this is not a null vector
+  // Keep the fitting direction separate from the box center until placement.
+  // Adding a unit vector to a distant center can round off its components.
+  SbVec3f direction;
+  this->orientation.getValue().multVec(SbVec3f(0, 0, 1), direction);
+  (void) direction.normalize();
+  const SbVec3f center = box.getCenter();
 
   // There's a small chance that the frustum will intersect the
   // bounding box when we calculate the movelength like this, but for
   // all normal heightAngles it will yield a much better fit than
   // the 100% safe version which also adds radius to movelength
   float movelength = aspectradius/float(tan(this->heightAngle.getValue() / 2.0));
-  this->position.setValue(box.getCenter() + direction * movelength);
+  this->position.setValue(center + direction * movelength);
 
   // Set up the clipping planes according to the slack value (a value
   // of 1.0 will yield clipping planes that are tangent to the
   // bounding sphere of the scene).
   float distance_to_midpoint =
-    (this->position.getValue() - box.getCenter()).length();
+    (this->position.getValue() - center).length();
   // make sure nearDistance isn't 0.0 (or too close to 0.0)
   const float EPS = 0.001f;
   this->nearDistance = SbMax(distance_to_midpoint*EPS, distance_to_midpoint - radius * slack);
@@ -192,3 +185,35 @@ SoPerspectiveCamera::viewBoundingBox(const SbBox3f & box, float aspect,
   // on the distance between the camera and the scene.
   this->focalDistance = distance_to_midpoint;
 }
+
+#ifdef COIN_TEST_SUITE
+
+BOOST_AUTO_TEST_CASE(viewBoundingBox_preserves_direction_at_large_coordinates)
+{
+  SoPerspectiveCamera * camera = new SoPerspectiveCamera;
+  camera->ref();
+
+  const SbBox3f originBox(-7500.0f, -10100.0f, -250.0f,
+                           7500.0f,  10100.0f,  250.0f);
+  const SbVec3f offset(379317.0f, 7198645.0f, -212.0f);
+  const SbBox3f translatedBox(originBox.getMin() + offset, originBox.getMax() + offset);
+  const SbRotation rotation(SbVec3f(0.0f, 0.0f, -1.0f), SbVec3f(-0.933013f, 0.25f, -0.258819f));
+  camera->orientation.setValue(rotation);
+
+  const float aspects[] = {0.5f, 1.5f};
+  for (unsigned int i = 0; i < sizeof(aspects) / sizeof(aspects[0]); ++i) {
+    camera->viewBoundingBox(originBox, aspects[i], 1.0f);
+    const SbVec3f originPosition = camera->position.getValue();
+
+    camera->viewBoundingBox(translatedBox, aspects[i], 1.0f);
+    const SbVec3f translatedPosition = camera->position.getValue() - offset;
+
+    // Allow the final world-space position to round to the float grid.
+    BOOST_CHECK_MESSAGE((translatedPosition - originPosition).length() < 0.6f,
+                        "translating the scene changed the camera fitting direction");
+    BOOST_CHECK(camera->orientation.getValue() == rotation);
+  }
+  camera->unref();
+}
+
+#endif // COIN_TEST_SUITE
