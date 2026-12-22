@@ -63,6 +63,8 @@ public:
   static const char EXTERNPROTO_KEYWORD[];
 
   static void * mutex;
+  // Kept for binary compatibility. The name registry itself uses one
+  // process-lifetime mutex so updates to both maps are atomic.
   static void * name2obj_mutex;
   static void * obj2name_mutex;
   static void * auditor_mutex;
@@ -82,8 +84,10 @@ public:
 
   static void cleanup_auditordict(void);
 
-  static void removeName2Obj(SoBase * const base, const char * const name);
+  // The caller holds the registry lock. Names are interned.
+  static void removeName2Obj(SoBase * base, const char * name);
   static void removeObj2Name(SoBase * const base, const char * const name);
+  static void removeRegisteredName(SoBase * base, const char * expected = NULL);
 
   static void check_for_leaks(void);
 
