@@ -2,7 +2,7 @@
 
 When an example changes, its picture should tell the same story as its source.
 This guide shows documentation maintainers how to regenerate the PNGs in the
-[classic example gallery](../../../examples/qt6-capture/README.md) and the API
+[classic example gallery](../../gallery/README.md) and the API
 reference. The Qt 6 and Quarter viewer captures the whole window when the
 viewer itself is part of the example. It saves just the rendered scene for
 reference figures. Both workflows write to scratch directories for review
@@ -74,7 +74,7 @@ LIBGL_ALWAYS_SOFTWARE=1 QT_SCALE_FACTOR=1 QT_QPA_PLATFORM=xcb \
 
 The pick coordinates are relative to the top-left of the viewport, below the header. For an interactive check on a desktop session, run `"$capture" pick-action "$sources"` and click either star-shaped object in the viewport.
 
-Compare the generated PNGs with the checked-in gallery. Copy the reviewed replacements to [the gallery image directory](../../../examples/qt6-capture/images/).
+Compare the generated PNGs with the checked-in gallery. Copy the reviewed replacements to [the gallery image directory](../../gallery/images/).
 
 ## Regenerate the API reference images
 

@@ -1,4 +1,4 @@
-# Classic Coin examples in Quarter
+# Classic Coin scenes in Quarter
 
 A cone turns red. Two copies of a temple take different shapes. A click
 finds a star-shaped object. Each example gives you one detail to look for
@@ -48,7 +48,4 @@ The custom `Alternate` node visits every other child during rendering. The two
 visible pyramids show what that choice looks like in a scene with custom
 geometry, materials, and transparency.
 
-To study or run the original examples, see the [classic examples and tutorials index](../README.md#classic-examples-and-tutorials).
-
-The [documentation capture guide](../../docs/doxygen/capture/README.md) covers
-the tool maintainers use to regenerate these images.
+To study or run the original examples, see the [classic examples and tutorials index](../../examples/README.md#classic-examples-and-tutorials).
