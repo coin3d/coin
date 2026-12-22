@@ -2915,6 +2915,8 @@ void
 cc_glglue_glActiveTexture(const cc_glglue * w,
                           GLenum texture)
 {
+  if (!w->glActiveTexture && texture == GL_TEXTURE0)
+    return;
   assert(w->glActiveTexture);
   w->glActiveTexture(texture);
 }
@@ -2934,6 +2936,12 @@ cc_glglue_glMultiTexCoord2f(const cc_glglue * w,
                             GLfloat s,
                             GLfloat t)
 {
+  /* Without multitexturing, unit 0 is the only unit: use the OpenGL 1.0
+     call, as cc_glglue_glClientActiveTexture() does. */
+  if (!w->glMultiTexCoord2f && target == GL_TEXTURE0) {
+    glTexCoord2f(s, t);
+    return;
+  }
   assert(w->glMultiTexCoord2f);
   w->glMultiTexCoord2f(target, s, t);
 }
@@ -2943,6 +2951,10 @@ cc_glglue_glMultiTexCoord2fv(const cc_glglue * w,
                              GLenum target,
                              const GLfloat * v)
 {
+  if (!w->glMultiTexCoord2fv && target == GL_TEXTURE0) {
+    glTexCoord2fv(v);
+    return;
+  }
   assert(w->glMultiTexCoord2fv);
   w->glMultiTexCoord2fv(target, v);
 }
@@ -2952,6 +2964,10 @@ cc_glglue_glMultiTexCoord3fv(const cc_glglue * w,
                              GLenum target,
                              const GLfloat * v)
 {
+  if (!w->glMultiTexCoord3fv && target == GL_TEXTURE0) {
+    glTexCoord3fv(v);
+    return;
+  }
   assert(w->glMultiTexCoord3fv);
   w->glMultiTexCoord3fv(target, v);
 }
@@ -2961,6 +2977,10 @@ cc_glglue_glMultiTexCoord4fv(const cc_glglue * w,
                              GLenum target,
                              const GLfloat * v)
 {
+  if (!w->glMultiTexCoord4fv && target == GL_TEXTURE0) {
+    glTexCoord4fv(v);
+    return;
+  }
   assert(w->glMultiTexCoord4fv);
   w->glMultiTexCoord4fv(target, v);
 }

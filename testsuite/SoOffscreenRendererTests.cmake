@@ -13,6 +13,24 @@ if(COIN_BUILD_LEGACY_GL_RENDERER)
   set_tests_properties(OffscreenFrameClearTiled PROPERTIES ENVIRONMENT
     "COIN_FORCE_TILED_OFFSCREENRENDERING=0;COIN_OFFSCREENRENDERER_TILEWIDTH=16;COIN_OFFSCREENRENDERER_TILEHEIGHT=11;COIN_OFFSCREENRENDERER_MAX_TILESIZE=0")
 
+  add_executable(CoinOffscreenTextureWithoutMultitextureTest
+    offscreen/TextureWithoutMultitextureTest.cpp)
+  target_link_libraries(CoinOffscreenTextureWithoutMultitextureTest Coin
+    ${COIN_TARGET_LINK_LIBRARIES})
+  target_include_directories(CoinOffscreenTextureWithoutMultitextureTest PRIVATE
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_BINARY_DIR}/include
+    ${COIN_TARGET_INCLUDE_DIRECTORIES})
+  add_test(NAME OffscreenTextureWithoutMultitexture
+    COMMAND CoinOffscreenTextureWithoutMultitextureTest)
+  set_tests_properties(OffscreenTextureWithoutMultitexture PROPERTIES
+    SKIP_RETURN_CODE 77 LABELS "legacy-gl;offscreen" TIMEOUT 30)
+  if(WIN32)
+    # Without pbuffers, WGL offscreen rendering uses the OpenGL 1.1
+    # software driver, which has no multitexturing.
+    set_tests_properties(OffscreenTextureWithoutMultitexture PROPERTIES
+      ENVIRONMENT "COIN_WGLGLUE_NO_PBUFFERS=1")
+  endif()
+
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND HAVE_GLX)
     add_executable(CoinOffscreenNoDisplayTest offscreen/NoDisplayTest.cpp)
     target_link_libraries(CoinOffscreenNoDisplayTest Coin)
