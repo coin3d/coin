@@ -832,6 +832,14 @@ set_target_properties(CoinXmlTransactionalReadTest PROPERTIES
 add_test(NAME CoinXmlTransactionalRead COMMAND CoinXmlTransactionalReadTest)
 set_tests_properties(CoinXmlTransactionalRead PROPERTIES TIMEOUT 10)
 
+add_executable(SoGlobalFieldTypeTest SoGlobalFieldTypeTest.cpp)
+target_link_libraries(SoGlobalFieldTypeTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+target_include_directories(SoGlobalFieldTypeTest PRIVATE
+  ${PROJECT_SOURCE_DIR}/include
+  ${PROJECT_BINARY_DIR}/include
+  ${COIN_TARGET_INCLUDE_DIRECTORIES})
+add_test(NAME SoGlobalFieldType COMMAND SoGlobalFieldTypeTest)
+
 add_executable(CoinXmlLimitsTest xml/XmlLimitsTest.cpp)
 target_link_libraries(CoinXmlLimitsTest Coin ${COIN_TARGET_LINK_LIBRARIES})
 target_include_directories(CoinXmlLimitsTest PRIVATE
