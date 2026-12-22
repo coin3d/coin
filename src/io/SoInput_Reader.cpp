@@ -114,8 +114,14 @@ SoInput_Reader::createReader(FILE * fp, const SbString & fullname)
   // need to make sure stream is seekable to enable compression
   // support, because we need to fseek() the stream
   int fn = fileno(fp);
+#ifdef _MSC_VER
+  struct _stat64 sb;
+  const int result = _fstat64(fn, &sb);
+#else
   struct stat sb;
-  if ( fstat(fn, &sb) == 0 ) {
+  const int result = fstat(fn, &sb);
+#endif
+  if (result == 0) {
     if ( sb.st_mode & S_IFREG ) { // regular file
       trycompression = TRUE;
     }

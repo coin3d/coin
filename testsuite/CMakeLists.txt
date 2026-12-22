@@ -1099,6 +1099,15 @@ add_test(NAME SoText2ExtendedBounds COMMAND CoinSoText2ExtendedTest)
 add_test(NAME SoText2ExtendedRendering COMMAND CoinSoText2ExtendedTest --render)
 set_tests_properties(SoText2ExtendedRendering PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
 
+if(MSVC)
+  add_executable(CoinLargeFileInputTest LargeFileInputTest.cpp)
+  target_link_libraries(CoinLargeFileInputTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+  add_test(NAME LargeFileInput_plain COMMAND CoinLargeFileInputTest plain)
+  set_tests_properties(LargeFileInput_plain PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_test(NAME LargeFileInput_bzip2 COMMAND CoinLargeFileInputTest bzip2)
+  set_tests_properties(LargeFileInput_bzip2 PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endif()
+
 # Three-label one-call framing regression, with pixel-coverage oracle.
 add_executable(CoinSoText2ViewAllAudit SoText2ViewAllAudit.cpp)
 target_link_libraries(CoinSoText2ViewAllAudit PRIVATE Coin)
