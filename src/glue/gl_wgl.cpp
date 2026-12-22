@@ -252,6 +252,9 @@ struct wglglue_contextdata {
 
   WGLGLUE_HPBUFFER hpbuffer;
   SbBool noappglcontextavail;
+  /* TRUE when wglcontext was made by wglCreateContext() here, so that
+     we must delete it. FALSE while it is the application's context. */
+  SbBool ownswglcontext;
 
   SbBool supports_render_to_texture;
   SbBool wanted_render_to_texture;
@@ -411,6 +414,7 @@ wglglue_contextdata_init(unsigned int width, unsigned int height)
   context->storedcontext = NULL;
   context->storeddc = NULL;
   context->noappglcontextavail = FALSE;
+  context->ownswglcontext = FALSE;
   context->supports_render_to_texture = FALSE;
   context->wanted_render_to_texture = TRUE;
   context->pbufferisbound = FALSE;
@@ -428,7 +432,7 @@ wglglue_contextdata_cleanup(struct wglglue_contextdata * ctx)
      implementing and using exception catching wrappers from
      glue/win32api. 20031124 mortene. */
 
-  if (ctx->wglcontext && ctx->noappglcontextavail) {
+  if (ctx->wglcontext && ctx->ownswglcontext) {
     const BOOL r = wglDeleteContext(ctx->wglcontext);
     if (!r) {
       cc_win32_print_error("wglglue_contextdata_cleanup",
@@ -621,6 +625,7 @@ wglglue_context_create_context(struct wglglue_contextdata * ctx, DWORD bitWin)
                          "wglCreateContext()", dwError);
     return FALSE;
   }
+  context->ownswglcontext = TRUE;
 
   return TRUE;
 }
@@ -986,7 +991,7 @@ wglglue_context_create_pbuffer(struct wglglue_contextdata * ctx, SbBool warnoner
     }
 
     /* delete wgl context in case we created it ourselves */
-    if (context->noappglcontextavail) {
+    if (context->ownswglcontext) {
       BOOL r = wglDeleteContext(context->wglcontext);
       if (!r) {
         if (warnonerrors || coin_glglue_debug()) {
@@ -995,7 +1000,11 @@ wglglue_context_create_pbuffer(struct wglglue_contextdata * ctx, SbBool warnoner
         }
       }
     }
+    /* The context made below belongs to the pbuffer, also when the
+       pbuffer was set up from the application's current context. It
+       must be deleted in wglglue_contextdata_cleanup(). */
     context->wglcontext = wglCreateContext(wglglue_wglGetPbufferDC(context->hpbuffer));
+    context->ownswglcontext = (context->wglcontext != NULL);
     if (!context->wglcontext) {
       if (warnonerrors || coin_glglue_debug()) {
         cc_debugerror_postwarning("wglglue_context_create_pbuffer",
