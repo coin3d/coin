@@ -1,5 +1,9 @@
 # Map of Coin's Doxygen documentation
 
+Suppose a class page has a missing figure. Where does the page come from, and
+which build will show your fix? Use this map to trace a published page back to
+its source and check the generated result.
+
 This inventory was prepared on 21 November 2026 as part of the reorganization of
 `docs/`. Doxygen generates the project's active API documentation. The
 [published documentation](https://www.coin3d.org/coin/) shows Coin 4.0.10 and

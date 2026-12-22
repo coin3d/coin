@@ -37,6 +37,11 @@
   library for retained-mode 3D graphics with OpenGL. It implements the
   Open Inventor 2.1 API.
 
+  Start with a red cone. One node describes the cone and another gives it
+  a color. Together they form a scene graph that Coin can traverse to draw
+  the scene. Change the material and the next render shows the same cone in
+  a different color. The examples below build on that small scene.
+
   \section coin_getting_started Getting started
 
   Follow the <a href="https://github.com/coin3d/coin/blob/master/INSTALL">installation guide</a>

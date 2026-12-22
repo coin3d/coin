@@ -1,7 +1,9 @@
 # Building and installing Coin
 
-This guide builds Coin from source, installs it to a user-writable prefix, and
-verifies the installation with a separate C++ project.
+A library can build perfectly and still leave its first client wondering where
+to find it. After building Coin, install it to a directory you can write to.
+Then build a small, separate C++ program that finds the installed package and
+prints its version. That is the installation this guide will put to the test.
 
 ## Prerequisites
 

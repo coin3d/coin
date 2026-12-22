@@ -1,10 +1,12 @@
 # Regenerating Coin documentation figures
 
-This tool is for documentation maintainers. It reproduces the PNGs in the
+When an example changes, its picture should tell the same story as its source.
+This guide shows documentation maintainers how to regenerate the PNGs in the
 [classic example gallery](../../../examples/qt6-capture/README.md) and the API
-reference. The same Qt 6 and Quarter viewer captures complete windows for the
-gallery and renders individual Inventor scenes for the reference. Both workflows
-write to scratch directories for review before updating the checked-in images.
+reference. The Qt 6 and Quarter viewer captures the whole window when the
+viewer itself is part of the example. It saves just the rendered scene for
+reference figures. Both workflows write to scratch directories for review
+before updating the checked-in images.
 
 ## Build the capture viewer
 
@@ -70,7 +72,7 @@ LIBGL_ALWAYS_SOFTWARE=1 QT_SCALE_FACTOR=1 QT_QPA_PLATFORM=xcb \
   ' capture "$capture" "$sources" "$output"
 ```
 
-The pick coordinates are relative to the top-left of the viewport, below the header. For an interactive check on a desktop session, run `"$capture" pick-action "$sources"` and click a star.
+The pick coordinates are relative to the top-left of the viewport, below the header. For an interactive check on a desktop session, run `"$capture" pick-action "$sources"` and click either star-shaped object in the viewport.
 
 Compare the generated PNGs with the checked-in gallery. Copy the reviewed replacements to [the gallery image directory](../../../examples/qt6-capture/images/).
 

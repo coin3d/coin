@@ -1,5 +1,10 @@
 # Coin examples
 
+A red cone is enough to ask two useful questions. What describes the cone,
+and what puts it on the screen? Start with the classic scenes to see how Coin
+describes geometry, materials, and selection. Then use a windowed example to
+see where the application takes over.
+
 ## Examples with CMake targets
 
 Set `COIN_BUILD_EXAMPLES=ON` in the [Coin build](../INSTALL) to configure the targets in [this directory](CMakeLists.txt). The build configures all four groups and requires their dependencies. The Qt example also has [standalone build instructions](qt/README.md).
@@ -25,6 +30,11 @@ The files in [bindings](bindings/) and [misc](misc/) are outside the current CMa
 | [`ivcp.cpp`](misc/ivcp.cpp) | Read and write a scene without opening a viewer. A starting point for experimenting with scene file I/O. |
 
 ## Classic examples and tutorials
+
+Start with a cone, then give it a color. When a scene grows to include many
+shapes, ask what happens if you change the order of two nodes or click one
+object among several. The examples below let you trace each result back to
+the scene graph.
 
 [**ivexamples**](https://github.com/coin3d/ivexamples) contains examples adapted for Coin from *The Inventor Mentor* and *The Inventor Toolmaker*. The repository lists compatibility by GUI binding. Sources such as `HelloCone` are CMake templates that select a binding during configuration.
 
