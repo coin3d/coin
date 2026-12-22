@@ -1009,6 +1009,13 @@ if(COIN_BUILD_LEGACY_GL_RENDERER AND UNIX AND NOT APPLE)
   endif()
 endif()
 
+add_executable(CoinEmptyInheritedSwitchTest EmptyInheritedSwitchTest.cpp)
+target_link_libraries(CoinEmptyInheritedSwitchTest Coin ${COIN_TARGET_LINK_LIBRARIES})
+add_test(NAME EmptyInheritedSwitch_ordinary COMMAND CoinEmptyInheritedSwitchTest ordinary)
+set_tests_properties(EmptyInheritedSwitch_ordinary PROPERTIES TIMEOUT 60)
+add_test(NAME EmptyInheritedSwitch_vrml COMMAND CoinEmptyInheritedSwitchTest vrml)
+set_tests_properties(EmptyInheritedSwitch_vrml PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+
 # Public CPU-only primitive/detail regressions; no GL context or display needed.
 add_executable(CoinLineDetailTest LineDetailTest.cpp)
 target_link_libraries(CoinLineDetailTest Coin ${COIN_TARGET_LINK_LIBRARIES})

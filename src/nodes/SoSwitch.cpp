@@ -255,7 +255,10 @@ SoSwitch::doAction(SoAction * action)
   if (idx == SO_SWITCH_INHERIT) {
     idx = SoSwitchElement::get(action->getState());
     // when we inherit, idx might be out of range. Use modulo.
-    if (idx >= this->getNumChildren()) idx %= this->getNumChildren();
+    // An inheriting switch without children has nothing to traverse
+    // (and the modulo below would divide by zero).
+    if (this->getNumChildren() == 0) idx = SO_SWITCH_NONE;
+    else if (idx >= this->getNumChildren()) idx %= this->getNumChildren();
   }
   else {
     SoSwitchElement::set(state, idx);
